@@ -99,3 +99,29 @@ Added CloudWatch Agent collection for EC2 application output, a per-workspace lo
 Local checks passed for recursive formatting, validation of both Terraform roots, nine mocked workspace tests, five app tests including disposable MySQL, workflow YAML parsing, shell and JavaScript syntax, and four synthetic release-plan guard cases. Checkov 3.2.495 reported 38 passes and 12 findings in bootstrap and 86 passes and 21 findings in infra, with zero parsing errors. JUnit output was verified. Findings remain visible in report-only CI, including demo retention, available AZ redundancy and optional logging and encryption controls.
 
 Nothing was pushed to GitHub or provisioned in AWS. Before live use, configure the protected GitHub environments and take the approved operator through bootstrap, publish and the initial workspace apply. Verify OIDC permissions, actual rolling deployment and rollback, agent log ingestion, SNS delivery, state locking and final cleanup during the approved rehearsal.
+
+## Phase 5 rehearsal preparation
+
+- GitHub configuration is pending the repository destination and authorized access. The local checkout has no remote. Create `dev`, `test` and `prod` with releases restricted to `main`. Add reviewer protection where the repository plan supports it.
+- The default AWS profile is the only configured profile. The IAM role listing returned no names matching CampusStack or Terraform. Obtain the approved operator role ARN or IAM Identity Center profile. The GitHub OIDC delivery roles are for workflow jobs.
+- A read-only Mumbai check returned no issued ACM certificate. The expected S3 state bucket and DynamoDB table could not be accessed with the default profile. Verify them under the operator role. The first live Dev workload plan also needs an issued certificate ARN, approved examiner CIDR and published release SHA.
+- The mock Dev workload plan returned 46 additions, zero changes and zero deletions. This includes 21 network resources, 9 security groups and rules, 8 compute resources, 3 database resources and 5 monitoring resources. An SNS email subscription was omitted because the optional alert email was unset. All three Terraform tests passed. Bootstrap resources are planned independently.
+- No provisioning, remote state write or GitHub modification was performed. Complete role and repository setup, then review a live bootstrap plan if the backend is absent. Wait for explicit approval before creating the backend or workload.
+
+### GitHub environment setup
+
+Connected local origin to the supplied public Nidhish2006/DevOps_ESE repository. Verified GitHub admin access and created dev, test and prod with deployment branch rules allowing only main. Repository publication, reviewer configuration and environment variables are pending. The current AWS identity is IAM user cli_user with AdministratorAccess attached. The account role list contained only AWS service-linked roles. A human-assumable operator role or IAM Identity Center session is required before the live bootstrap plan. No AWS resources were created.
+
+Set and verified AWS_REGION (ap-south-1) and LOCK_TABLE (campusstack-state-locks) in all three GitHub environments. Account-specific deployment settings remain pending. The mocked bootstrap plan passed with 18 additions, zero changes and zero deletions. It includes the state bucket, release bucket, DynamoDB table, GitHub OIDC provider and per-environment delivery roles and policies. The separate Dev plan remains a mocked rehearsal preview. The local execution permissions changed. The user's AWS provisioning approval remains a separate prerequisite.
+
+With explicit approval, created the CampusStackOperator IAM role, scoped its trust to cli_user and verified its assumed-role session through STS. The role had no write policy at plan time. Terraform 1.14.7 and AWS provider 6.75.0 generated a live Mumbai bootstrap plan with 18 additions, zero changes and zero deletions. The reviewed plan and saved binary are under the operator's local AppData CampusStack directory, alongside the designated private state path.
+
+### Bootstrap applied · 14 December 2026
+
+Applied the authorized bootstrap in ap-south-1 using CampusStackOperator with an inline policy scoped to the bootstrap resources. The first apply created seven resources and stopped during post-create S3 reads. Verified ownership tags on both buckets, corrected the scoped S3 read permission and retained the original buckets in state. A continuation plan contained only the remaining 11 approved creations and applied successfully. State records all 18 resources and has no tainted instances. Both buckets have versioning, SSE-S3 and public access blocked. The DynamoDB table is active with LockID as its partition key.
+
+Set and verified AWS_ACCOUNT_ID, DELIVERY_ROLE_ARN, STATE_BUCKET and ARTIFACT_BUCKET in the three GitHub environments using the bootstrap outputs. The repository code is still local. The Dev workload still needs an issued Mumbai ACM certificate, examiner CIDR and a published release. Dev infrastructure has not been provisioned.
+
+### Infrastructure-only rehearsal mode
+
+The examiner demonstration can use `infrastructure_demo=true`. This mode uses an internal HTTP ALB limited to the VPC CIDR and leaves the Auto Scaling group at zero capacity. ACM, examiner CIDR and release inputs are optional in this mode. The usual HTTPS and release path remains the default for a working application demonstration. Monitoring resources remain in the graph and intentional empty-fleet notifications are disabled. The mock Dev rehearsal plan showed 46 additions, zero changes and zero deletions. Schema validation and twelve mock tests passed across the three workspaces. AWS was untouched by this change. The live workload plan still requires operator access to the workload backend and necessary AWS read permissions.

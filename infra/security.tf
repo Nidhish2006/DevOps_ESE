@@ -7,9 +7,9 @@ resource "aws_security_group" "tier" {
 resource "aws_vpc_security_group_ingress_rule" "alb" {
   security_group_id = aws_security_group.tier["alb"].id
   ip_protocol       = "tcp"
-  from_port         = 443
-  to_port           = 443
-  cidr_ipv4         = var.examiner_cidr
+  from_port         = var.infrastructure_demo ? 80 : 443
+  to_port           = var.infrastructure_demo ? 80 : 443
+  cidr_ipv4         = var.infrastructure_demo ? var.vpc_cidr : var.examiner_cidr
 }
 resource "aws_vpc_security_group_egress_rule" "alb" {
   security_group_id            = aws_security_group.tier["alb"].id

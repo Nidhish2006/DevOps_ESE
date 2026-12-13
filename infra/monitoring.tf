@@ -33,6 +33,7 @@ resource "aws_cloudwatch_metric_alarm" "targets" {
   threshold           = 1
   comparison_operator = "LessThanThreshold"
   treat_missing_data  = "breaching"
+  actions_enabled     = !var.infrastructure_demo
   alarm_actions       = [aws_sns_topic.alarms.arn]
   ok_actions          = [aws_sns_topic.alarms.arn]
 }

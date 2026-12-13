@@ -38,6 +38,16 @@ Formatting checks the HCL layout. Initialization installs provider dependencies 
 
 ## Phase 2 workload
 
+### Infrastructure-only rehearsal
+
+Set `infrastructure_demo=true` for a topology and state demonstration. With an initialized remote backend, an assumed operator role authorized for workload planning, and the existing `dev` workspace selected, set `TF_VAR_account_id` to the expected account and run from the repository root:
+
+```powershell
+terraform -chdir=infra plan '-var-file=env/dev.tfvars' '-var=infrastructure_demo=true'
+```
+
+This mode puts an internal HTTP ALB in the private app subnets. The listener accepts traffic from the VPC CIDR. The launch template and Auto Scaling group are visible, with minimum, desired and maximum capacity all set to zero. An ACM certificate, examiner CIDR and application release are optional in this mode. The CloudWatch dashboard, alarms and SNS topic are still defined. Notifications for an empty fleet are disabled. NAT gateway, ALB and RDS costs still apply if the plan is deployed. Use the full application mode for browser, rollout, rollback and app recovery demonstrations.
+
 Run these local checks from the project root in PowerShell. The test process uses dummy identities and inputs. The workspace selection is scoped to the script block and restored on exit.
 
 ```powershell

@@ -23,27 +23,44 @@ variable "owner" {
 variable "vpc_cidr" {
   type = string
 }
+variable "infrastructure_demo" {
+  description = "Use a private HTTP listener and keep application capacity at zero for an infrastructure rehearsal."
+  type        = bool
+  default     = false
+}
 variable "examiner_cidr" {
   description = "IPv4 network allowed to access the HTTPS listener."
   type        = string
+  default     = null
   validation {
-    condition     = can(cidrnetmask(var.examiner_cidr)) && try(tonumber(split("/", var.examiner_cidr)[1]) > 0, false)
+    condition     = var.infrastructure_demo || (can(cidrnetmask(var.examiner_cidr)) && try(tonumber(split("/", var.examiner_cidr)[1]) > 0, false))
     error_message = "Supply a restricted IPv4 CIDR, such as the examiner's public IP with /32."
   }
 }
 variable "certificate_arn" {
   description = "ACM certificate in the ALB region for the demo hostname."
   type        = string
+  default     = null
+  validation {
+    condition     = var.infrastructure_demo || can(regex("^arn:[^:]+:acm:[^:]+:[0-9]{12}:certificate/.+$", var.certificate_arn))
+    error_message = "Supply an ACM certificate ARN for an application deployment."
+  }
 }
 variable "artifact_bucket" {
   description = "Private S3 release bucket supplied by the delivery stage."
   type        = string
+  default     = null
+  validation {
+    condition     = var.infrastructure_demo || try(length(trimspace(var.artifact_bucket)) > 0, false)
+    error_message = "Supply a release bucket for an application deployment."
+  }
 }
 variable "release_sha" {
   description = "Full Git commit SHA used in the immutable release object key."
   type        = string
+  default     = null
   validation {
-    condition     = can(regex("^[a-f0-9]{40}$", var.release_sha))
+    condition     = var.infrastructure_demo || can(regex("^[a-f0-9]{40}$", var.release_sha))
     error_message = "Supply a full lowercase Git commit SHA."
   }
 }

@@ -4,6 +4,9 @@ variable "name" {
 variable "log_group_name" {
   type = string
 }
+variable "infrastructure_demo" {
+  type = bool
+}
 variable "log_group_arn" {
   type = string
 }

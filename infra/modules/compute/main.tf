@@ -13,12 +13,13 @@ resource "aws_iam_role_policy" "runtime" {
   role = aws_iam_role.instance.id
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [
-      { Effect = "Allow", Action = "s3:GetObject", Resource = "arn:${data.aws_partition.current.partition}:s3:::${var.artifact_bucket}/releases/*/app.tar.gz" },
+    Statement = concat([
       { Effect = "Allow", Action = "secretsmanager:GetSecretValue", Resource = var.db_secret },
       { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = "${var.log_group_arn}:log-stream:*" },
       { Effect = "Allow", Action = "logs:DescribeLogStreams", Resource = var.log_group_arn }
-    ]
+      ], var.infrastructure_demo ? [] : [
+      { Effect = "Allow", Action = "s3:GetObject", Resource = "arn:${data.aws_partition.current.partition}:s3:::${var.artifact_bucket}/releases/*/app.tar.gz" }
+    ])
   })
 }
 resource "aws_iam_instance_profile" "app" {
@@ -27,10 +28,10 @@ resource "aws_iam_instance_profile" "app" {
 }
 resource "aws_lb" "app" {
   name                       = var.name
-  internal                   = false
+  internal                   = var.infrastructure_demo
   load_balancer_type         = "application"
   security_groups            = [var.alb_group]
-  subnets                    = var.public_subnets
+  subnets                    = var.infrastructure_demo ? var.app_subnets : var.public_subnets
   drop_invalid_header_fields = true
 }
 resource "aws_lb_target_group" "app" {
@@ -44,16 +45,21 @@ resource "aws_lb_target_group" "app" {
     matcher  = "200"
   }
 }
-resource "aws_lb_listener" "https" {
+resource "aws_lb_listener" "app" {
   load_balancer_arn = aws_lb.app.arn
-  port              = 443
-  protocol          = "HTTPS"
-  certificate_arn   = var.certificate_arn
-  ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
+  port              = var.infrastructure_demo ? 80 : 443
+  protocol          = var.infrastructure_demo ? "HTTP" : "HTTPS"
+  certificate_arn   = var.infrastructure_demo ? null : var.certificate_arn
+  ssl_policy        = var.infrastructure_demo ? null : "ELBSecurityPolicy-TLS13-1-2-2021-06"
   default_action {
     type             = "forward"
     target_group_arn = aws_lb_target_group.app.arn
   }
+}
+
+moved {
+  from = aws_lb_listener.https
+  to   = aws_lb_listener.app
 }
 resource "aws_launch_template" "app" {
   name_prefix            = "${var.name}-"
@@ -80,7 +86,7 @@ resource "aws_launch_template" "app" {
     resource_type = "volume"
     tags          = var.tags
   }
-  user_data = base64encode(templatefile("${path.module}/startup.sh.tftpl", {
+  user_data = var.infrastructure_demo ? null : base64encode(templatefile("${path.module}/startup.sh.tftpl", {
     config = base64encode(jsonencode({
       environment   = var.environment
       version       = var.release_sha
@@ -103,9 +109,9 @@ resource "aws_launch_template" "app" {
 }
 resource "aws_autoscaling_group" "app" {
   name                      = var.name
-  min_size                  = 1
-  desired_capacity          = 1
-  max_size                  = 2
+  min_size                  = var.infrastructure_demo ? 0 : 1
+  desired_capacity          = var.infrastructure_demo ? 0 : 1
+  max_size                  = var.infrastructure_demo ? 0 : 2
   vpc_zone_identifier       = var.app_subnets
   target_group_arns         = [aws_lb_target_group.app.arn]
   health_check_type         = "ELB"
@@ -130,5 +136,5 @@ resource "aws_autoscaling_group" "app" {
       propagate_at_launch = true
     }
   }
-  depends_on = [aws_lb_listener.https, aws_iam_role_policy.runtime]
+  depends_on = [aws_lb_listener.app, aws_iam_role_policy.runtime]
 }

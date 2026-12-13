@@ -36,3 +36,22 @@ run "reject_iam_user" {
   }
   expect_failures = [data.aws_caller_identity.operator]
 }
+
+run "infrastructure_demo_has_private_ingress_without_app_inputs" {
+  command = plan
+  variables {
+    infrastructure_demo = true
+    examiner_cidr       = null
+    certificate_arn     = null
+    artifact_bucket     = null
+    release_sha         = null
+  }
+  assert {
+    condition     = aws_vpc_security_group_ingress_rule.alb.cidr_ipv4 == var.vpc_cidr && aws_vpc_security_group_ingress_rule.alb.from_port == 80
+    error_message = "Demo ingress must accept HTTP only from the VPC."
+  }
+  assert {
+    condition     = !aws_cloudwatch_metric_alarm.targets.actions_enabled
+    error_message = "An intentionally empty fleet must not send a no-healthy-target alarm."
+  }
+}
