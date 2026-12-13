@@ -1,6 +1,6 @@
 # CampusStack | UC02 examination plan
 
-**Phase 2 complete locally · Examination 14 December.** The workload Terraform and backend foundation have passed local validation. Application implementation, CI/CD, monitoring, cloud tests and evidence collection are pending. Stop after each phase for team lead confirmation. Obtain separate explicit approval for apply, destroy and any chargeable operation, including workflow runs that perform them.
+**Phase 3 implemented locally · Examination 14 December.** Workload Terraform and the student website have passed local checks. CI/CD, monitoring, cloud tests and live examination evidence are pending. Stop after each phase for team lead confirmation. Obtain separate explicit approval for apply, destroy and any chargeable operation, including workflow runs that perform them.
 
 ## Source and scope
 
@@ -77,3 +77,11 @@ Implemented the workload root, S3 backend configuration, dev/test/prod tfvars, r
 Formatting, backend-free provider initialization and schema validation passed. Mock-provider plan tests passed for all three environments (nine checks). Separate negative runs rejected dev tfvars in both default and prod. No AWS role was assumed and no live resources or remote workspaces were created. IAM permissions, TLS/DNS, instance startup, DB connectivity and availability of the selected RDS class/version in-region remain live checks.
 
 Next decision is Phase 3, the Flask application and installer. Match the runtime contract in the README, including HTTPS port 8443, /health and runtime.json. The pipeline, logging permissions and alarm resources belong to Phase 4. The release object and certificate must exist before a live workload deployment.
+
+## Phase 3 website
+
+Verified the browser preview on http://127.0.0.1:5080/ and its live DB readiness response. A separate Ubuntu Python 3.12 smoke test started two Gunicorn workers and received a successful /health response over locally verified HTTPS.
+
+Implemented the browser-based CampusStack student register using Flask, HTML/CSS and MySQL. The page displays the environment, release version and DB status. Form writes validate the request origin and use parameterized SQL. Duplicate roll numbers return 409. DB outages return 503 for the register and readiness while /health stays available. The EC2 assembly includes an Amazon Linux installer, a Gunicorn systemd unit and an RDS CA download for verified TLS. The launch template already supplies runtime configuration and the release location.
+
+Local checks passed on Windows with Python 3.13 and disposable MySQL 8.0.44. Five pytest tests cover the register lifecycle, persistence across app creation, duplicate and invalid input, safe rendering, cross-origin rejection, outage behavior, DB-independent health and the mocked secret lookup. The real database test verifies an encrypted session. Bash syntax passed for the installer. The local website preview uses loopback and temporary MySQL storage; it does not need AWS credentials. Live AL2023 installation, instance-role access and RDS MySQL 8.4 behavior await an approved deployment. The current release contract uses the environment's managed master secret for synthetic exam records. Next phase is CI/CD and observability after confirmation.

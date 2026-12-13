@@ -1,0 +1,19 @@
+[Unit]
+Description=CampusStack student register
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=campusstack
+Group=campusstack
+WorkingDirectory=/opt/campusstack
+ExecStart=/opt/campusstack/venv/bin/gunicorn --bind 0.0.0.0:8443 --workers 2 --certfile /etc/campusstack/target.crt --keyfile /etc/campusstack/target.key --access-logfile - "campusstack:create_app()"
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

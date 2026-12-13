@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Student register · CampusStack</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='register.css') }}">
+</head>
+<body><main>
+<header><p class="brand">CampusStack</p><h1>Student register</h1>
+<dl><div><dt>Environment</dt><dd>{{ environment }}</dd></div>
+<div><dt>Version</dt><dd><code title="{{ version }}">{{ version[:12] }}</code></dd></div>
+<div><dt>Database</dt><dd>{{ 'Connected' if online else 'Unavailable' }}</dd></div></dl></header>
+{% if message %}<p class="notice" role="alert">{{ message }}</p>{% endif %}
+{% if online %}
+<section><h2>Add a student</h2>
+<form class="add" action="{{ url_for('add') }}" method="post">
+<label>Roll number<input name="roll_number" maxlength="32" required></label>
+<label>Student name<input name="name" maxlength="100" required></label>
+<button>Add student</button></form></section>
+<section><h2>Students ({{ rows|length }})</h2>
+{% if rows %}<table><thead><tr><th>Roll number</th><th>Name</th><th>Action</th></tr></thead>
+<tbody>{% for row in rows %}<tr><td>{{ row.roll_number }}</td><td>{{ row.name }}</td>
+<td><form action="{{ url_for('delete', student_id=row.id) }}" method="post">
+<button class="delete" aria-label="Delete {{ row.name }}">Delete</button></form></td></tr>{% endfor %}</tbody></table>
+{% else %}<p>No students registered.</p>{% endif %}</section>{% endif %}
+</main></body></html>

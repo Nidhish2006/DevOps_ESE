@@ -73,6 +73,30 @@ The workload root is `infra/`. The S3 backend in `versions.tf` puts each named w
 
 **Live prerequisites.** Use an assumed-role profile, actual account ID, approved examiner CIDR, an issued regional ACM certificate and matching DNS record, an existing artifact bucket and a published release SHA. Confirm engine/class availability in the chosen region and the cost estimate before approval. Phase 2 validates the infrastructure definition locally. The application, release pipeline and live health evidence arrive in subsequent phases.
 
-## Contribution branches
+## Phase 3 website and local preview
+
+From the repository root in Windows PowerShell, start the site in a terminal and open [CampusStack on this computer](http://127.0.0.1:5080/).
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -r tests/requirements.txt
+$env:MYSQLD = 'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysqld.exe'
+.\.venv\Scripts\python -m pytest -q
+.\.venv\Scripts\python tools/local_preview.py
+```
+
+Use your own MySQL executable path if it differs. The preview and integration tests each initialize a separate temporary MySQL data directory, generate a local TLS certificate and credentials, and listen on loopback. Press Ctrl+C in the preview terminal to stop it and discard its demo records. Use synthetic student data. In CI, supply MYSQLD or put mysqld on PATH to run the integration check.
+
+| File or endpoint | Purpose |
+|---|---|
+| `app/campusstack.py` | Flask serves HTML and parameterized MySQL queries. Each worker creates the students table if needed on its first DB request. The unique roll number prevents duplicate registrations. |
+| `app/templates/students.html`, `app/static/register.css` | Browser interface for adding, viewing and deleting students and checking environment, release and connection status. |
+| `GET /health`, `GET /ready` | Liveness works independently of the database. Readiness verifies the students table is accessible and returns 503 during a DB outage. |
+| `app/install.sh`, `app/campusstack.service` | The Amazon Linux 2023 installer creates a Python 3.12 virtual environment, installs dependencies, downloads the RDS CA bundle and prepares a target TLS certificate. systemd starts Gunicorn on HTTPS 8443 under a dedicated user. |
+| `tools/local_preview.py`, `tests/` | Launch a self-contained browser preview and exercise routes, outages and the real MySQL lifecycle. Local tests supply credentials in memory. In AWS the instance role reads the configured Secrets Manager secret at runtime. |
+
+For the release stage, archive the **contents** of `app/` at the archive root. From a committed checkout, `git archive --format=tar.gz --output=app.tar.gz HEAD:app` builds the layout expected by the Phase 2 startup script. Store the resulting archive outside Git. Phase 4 will publish it under the commit SHA. The database connector verifies the RDS certificate chain and endpoint hostname. [Amazon RDS certificate bundles](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.SSL.html)
+
+## Team branches
 
 Use local main as the integration branch. Each member creates a focused branch using `git switch -c feature/<topic>`, stages named files with `git add <files>`, and inspects `git diff --cached` before committing. Use the actual contributor's identity for their work. When GitHub is connected, review and merge through pull requests. Keep scope, verification results and pending work current in the project context.
