@@ -4,6 +4,8 @@ University DevOps examination project for UC02. The first runnable component is 
 
 Use the [live exam walkthrough](EXAM_DEMO.md) for the two-terminal lock demonstration, the dashboard apply and the private Dev website.
 
+Viva preparation guides are available for [Member 1 · Infrastructure](docs/viva/member-1-infrastructure.md), [Member 2 · Application](docs/viva/member-2-application.md) and [Member 3 · Delivery and observability](docs/viva/member-3-delivery-observability.md).
+
 ## Phase 1 on Windows
 
 Run these from the repository root. They need Terraform 1.14.7 and internet access to install the locked AWS provider. They can run without AWS credentials.

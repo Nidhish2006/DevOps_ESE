@@ -2,6 +2,17 @@
 
 The shared bootstrap and Dev website are deployed in Mumbai. The initial full deployment is recorded in the [apply transcript](<C:/Users/Nidhish Sharma/AppData/Local/CampusStack/dev-web-plan-3c57twtv/dev-web-live-apply.txt>). For the live part, apply a dashboard label change while the website stays available.
 
+## Team order
+
+| Step | Presenter | Show |
+|---:|---|---|
+| 0 | All | Before the exam, open the website, AWS Console in Mumbai, the dashboard, and two PowerShell terminals in `infra/`. Load the Dev profile in both terminals. |
+| 1 | [Member 1](docs/viva/member-1-infrastructure.md) | Explain UC02, show the architecture, modules, S3 state, DynamoDB and the assumed role. Show the original 48-resource apply transcript. |
+| 2 | Members 1 and 3 | Member 1 starts the interactive apply. Member 3 runs the competing plan while the prompt waits. Member 1 approves the dashboard update. Member 3 repeats the plan to show the lock release and **No changes**. |
+| 3 | [Member 2](docs/viva/member-2-application.md) | Show the live website and deployed version, connect it to the architecture, then add, refresh and delete a synthetic student. Show both health endpoints. |
+| 4 | [Member 3](docs/viva/member-3-delivery-observability.md) | Show the changed dashboard label, healthy target, 5xx, latency, CloudWatch Logs, alarms and SNS topic. Explain OIDC, Checkov and rollback using the workflow files. |
+| 5 | Member 1 | Close with cost and cleanup. Preview the Dev destroy if asked. Keep the site available until the team finishes its demonstration. |
+
 ## 1. Explain the architecture
 
 ```mermaid
@@ -30,7 +41,7 @@ $demoTitle = '-var=dashboard_health_title=Healthy targets | UC02 live apply'
 terraform workspace show
 ```
 
-In **terminal A**, start an interactive apply:
+In **terminal A**, run `terraform validate`, then start an interactive apply:
 
 ```powershell
 terraform apply '-var-file=env/dev.tfvars' $demoTitle
@@ -69,7 +80,7 @@ Invoke-RestMethod 'http://127.0.0.1:5082/health'
 Invoke-RestMethod 'http://127.0.0.1:5082/ready'
 ```
 
-Point to the healthy ALB target and the `/campusstack/dev/app` CloudWatch log group. The browser reaches the internal ALB through the SSM tunnel. The ALB connects to the app on HTTPS 8443, and the app connects to private RDS using verified TLS.
+Point to the healthy ALB target and the `/campusstack/dev/app` CloudWatch log group. The browser reaches the internal ALB through the SSM tunnel. The ALB connects to the app on HTTPS 8443, and the app connects to private RDS using verified TLS. The deployed [CloudWatch dashboard](https://ap-south-1.console.aws.amazon.com/cloudwatch/home?region=ap-south-1#dashboards:name=campusstack-dev) shows healthy targets, application 5xx and p95 target latency. Switch the AWS Console to Mumbai if it opened in another region.
 
 ## 4. Close with delivery and cleanup
 
