@@ -1,0 +1,69 @@
+# CampusStack | UC02 examination plan
+
+**13 December 2026 · Phase 1 complete · Examination 14 December.** Scope review, workstation inventory and local backend foundation are complete. Workload implementation, cloud tests and evidence collection are pending. Stop after each phase for team lead confirmation. Obtain separate explicit approval for apply, destroy and any chargeable operation, including workflow runs that perform them.
+
+## Source and scope
+
+Reviewed all three sheets of the Downloads copy of ESE_UseCases.xlsx. The project directory was empty. “Use Cases” A6:K6 defines UC02 (Unit 2, CO2, indicative effort 16 hours). “Evaluation Criteria” B5:K14 and B28:B34 define the shared 70-mark rubric and constraints. “Marks Sheet” G5:P5 confirms the allocation. Its UC03 entry is a worked example. Confirm UC02 allocation with the section if still pending.
+
+The proposed architecture covers every named UC02 service (S3, DynamoDB, IAM, VPC, EC2 and RDS) and tool (Terraform, Git and AWS CLI). Completion requires working evidence. Use one root calling network, compute and database modules. Commit three nonsecret tfvars files and select the matching workspace. Guard against mismatches and use of default. Keep topology identical and vary environment identity and names. Workspaces separate state within a backend and share the account's IAM boundary.
+
+Bootstrap an encrypted, versioned, public-access-blocked S3 bucket and DynamoDB table with string partition key LockID in a separate local-state root. Protect and retain its state outside Git until teardown. Use temporary role credentials for both backend and provider. Pin Terraform 1.14.7 locally and in CI and verify locking before the exam. DynamoDB locking is deprecated but expressly required here. [Terraform S3 backend](https://developer.hashicorp.com/terraform/language/backend/s3)
+
+**Core acceptance evidence:** module repository, environment tfvars, runnable README, role identity, three workspace-specific state paths, plans and approved create/destroy transcripts. Capture screenshots of two sessions on the same backend and workspace. During the approved rehearsal hold an interactive apply with a harmless pending change at its confirmation prompt. In a second checkout run `terraform plan -lock-timeout=0s -var-file=env/dev.tfvars` from the workload root. Capture the lock conflict, cancel the first operation normally and repeat the plan to show release. Rehearse before relying on it live. Never bypass locking or force-unlock an active holder.
+
+## Rubric to evidence
+
+| Criterion | Marks | What the examiner should see |
+|---|---:|---|
+| Architecture | 8 | Diagram showing two AZs, subnet boundaries, routes and traffic flows. Explain all six Well-Architected pillars, including the availability, cost and sustainability effects of running one demo stack. |
+| AWS implementation | 12 | Browser → ALB → private EC2 → private RDS MySQL. Add, list and delete a synthetic student. Display environment, commit version and DB connectivity. Show backend services and role identity. |
+| IaC and automation | 10 | Bootstrap, reusable modules, environment parity, independent state, lock conflict and repeatable plan/apply/destroy. Console-only work caps this criterion at Needs Improvement. |
+| CI/CD | 10 | Commit triggers tests, packaging and eligible deployment during an explicitly approved deployment window. Store a versioned release by commit SHA in a private S3 artifact bucket separate from state. Pin the release in a launch-template version, roll the ASG and restore the previous release through the same process. Save pipeline history and app versions before/after. |
+| Security | 8 | Restricted SG-to-SG ingress, scoped Terraform, CI and EC2 roles, repository/ref-scoped GitHub OIDC, RDS-managed credentials in Secrets Manager, Checkov report, encrypted storage, TLS evidence. Hard-coded AWS keys cap this criterion at 2. |
+| Monitoring and reliability | 7 | App logs in CloudWatch, dashboard for target health, errors and latency, alarm to confirmed SNS subscriber. Stop the app on a disposable instance in an approved drill. Show unhealthy target, alarm, ASG replacement, healthy service and retained DB record. |
+| Cost and hygiene | 3 | Dated regional AWS Pricing Calculator estimate with duration, quantities and assumptions. Tag Project, Environment and Owner. Verify deletion after evaluation. |
+| Documentation and Git | 5 | README with setup, diagram, commands and expected results. Each member owns a feature branch, makes logical commits under their own identity and reviews an integration change. |
+| Demo and viva | 7 | Each member runs their segment and explains a trade-off and a failure mode. Link commits, PRs and evidence to owners. Viva marks may be individual. |
+
+## Design choices to settle before deployment
+
+- Put the ALB in public subnets, app instances in private app subnets and RDS in private DB subnets across two AZs. Permit ALB-to-app on the app port and app-to-DB on 3306. Use one NAT gateway for app bootstrap and outbound package/service access during the short exam window. DB subnets need no internet default route. A single NAT creates an AZ dependency.
+- Use one small app instance at steady state, allow temporary surge for rolling releases, and use Single-AZ RDS with a two-AZ subnet group for the demo. This demonstrates recovery with possible interruption. Multi-AZ RDS, dual NAT and multiple always-on app instances are availability upgrades. Confirm regional availability, pricing and account eligibility before choosing sizes.
+- Prepare all three environments. Rehearse sequential provisioning, retain per-environment evidence and keep only the live demo environment running where examiner expectations permit. Plans alone show intent. They cannot prove that three environments were created.
+- Resolve the TLS prerequisite early. Identify a controlled hostname and a matching certificate for the ALB, decide how to secure the target hop, and verify MySQL with the RDS CA. Document each hop and any residual gap. Expose only synthetic exam data. Keep DB liveness out of the ASG health check so a DB outage does not trigger fleet-wide replacement. Report DB readiness separately.
+- Budget for ALB, public IPv4, NAT hours/data, EC2/EBS, RDS storage/runtime, secret, logs, alarms, dashboard, S3 and DynamoDB. Record steady and rollout capacity. Check the estimate before spending. Defer blue-green fleets, containers, golden AMIs and a second pipeline engine.
+
+## Phases, ownership and exit checks
+
+| Phase | Work and owner | Exit evidence before advancing |
+|---|---|---|
+| 1 · Local foundation | M1 starts Git, ignore rules, version pins, backend bootstrap and role design. Team agrees module inputs/outputs, region, naming, certificate availability and Git branch workflow. | Review bootstrap code, safe Git staging and backend-free validation. |
+| 2 · Three-tier stack | M1 builds network, root wiring, environment guards and tfvars. M2 builds launch template, ASG, ALB integration, DB and secret access. | Modules compose without dependency cycles. Validate workload configuration and review ingress/egress and IAM. |
+| 3 · Student application | M2 builds Flask routes, parameterized SQL, health and DB readiness, service startup and version reporting. | Local route tests and disposable MySQL integration test cover add/list/delete and unavailable DB. |
+| 4 · Delivery and operations | M3 builds CI, trusted OIDC plan job, versioned release, rolling deploy/rollback, logs, dashboard, alarms and SNS. M1 reviews IAM, M2 verifies app packaging. | Passing CI, security findings triaged, reproducible artifacts, no deployment from untrusted PRs. README, diagram and calculator estimate ready. |
+| 5 · Approved rehearsal and exam | M1 bootstraps backend and demonstrates identity, environments and lock. M2 demonstrates records and health. M3 demonstrates release, rollback, notification and recovery. | Dated, sanitized evidence plus successful repeat plan. Confirm each member can explain their part. |
+| 6 · Approved cleanup | M1 inventories every workspace and tears down workloads first. M2 verifies DB, snapshots, ENIs and volumes. M3 verifies telemetry, artifacts and CI access. | Inspect residual tagged and untaggable resources, logs, secrets, snapshots, public IPs and bucket versions/delete markers. Remove project-owned backend last, preserving shared account roles/providers. Capture cleanup evidence. |
+
+## File and command guide for the viva
+
+| Planned file or command | Purpose |
+|---|---|
+| `bootstrap/` and `infra/backend.tf` | Create the backend before the workload can use it. Keep environment-specific backend coordinates separate from credentials. |
+| `infra/main.tf`, `variables.tf`, `outputs.tf`, `versions.tf` | Connect child modules, validate inputs, expose safe outputs and constrain Terraform/provider versions. |
+| `infra/modules/{network,compute,database}/` and `infra/env/*.tfvars` | Reuse one topology and supply reviewed nonsecret environment values. |
+| `app/`, `tests/`, `.github/workflows/` | House the service, executable behavior checks and CI/CD definition. |
+| `.gitignore` and `.terraform.lock.hcl` | Exclude state, plans, caches, credentials and private local overrides. Commit the provider lock file for each root and the intended sanitized tfvars. |
+| `README.md` and `PROJECT_CONTEXT.md` | README is the examiner's reproduction guide. Context records decisions, owners, checks and pending work after each phase. |
+| `terraform fmt -check -recursive`, `terraform init -backend=false`, `terraform validate` | Check style, install declared dependencies without connecting the backend, then check internal consistency in each root. |
+| `terraform workspace show` and `terraform plan -var-file=env/dev.tfvars` | Confirm selected state and preview the corresponding workload changes after backend initialization. |
+| `pytest` and `checkov -d infra` | Exercise app behavior and scan workload IaC. Scan bootstrap separately too. |
+| `git diff --staged` and `git log --oneline --all --graph` | Inspect exactly what will be committed and explain the team's integration history. |
+
+## Workstation and progress
+
+Confirmed on Windows using local version commands and Python module discovery: Terraform 1.14.7, AWS CLI 2.28.11, Git 2.51.0.windows.1, Python 3.13.1 and pip 26.3. Flask and boto3 are discoverable. pytest, PyMySQL and Checkov are absent from this interpreter. GitHub CLI was absent from PATH and is optional. The project directory had no Git repository. AWS role access, GitHub permissions, region, certificate and service quotas remain unverified. During implementation use project-isolated dependencies and a separately supported Checkov runtime or pinned CI scanner.
+
+Phase 1 initialized Git on main and added ignore rules, bootstrap HCL, the provider lock file and a README with the IAM design, module handoffs and local validation commands. Terraform 1.14.7 installed signed hashicorp/aws 6.75.0 using backend-free initialization. Recursive formatting and provider schema validation passed. Git ignore probes covered state, backups, saved plans, private tfvars and credentials. The provider lock and approved environment tfvars paths are eligible for tracking.
+
+The region and account ID are required deployment inputs, left for the team to select. Use a protected state path outside OneDrive for live bootstrap. Phase 1 used local checks only. AWS permissions, resource creation and lock behavior await approved rehearsal. Next decision is confirmation for Phase 2 (workload Terraform).
