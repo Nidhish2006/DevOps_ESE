@@ -5,11 +5,22 @@ resource "aws_security_group" "tier" {
   vpc_id      = module.network.vpc_id
 }
 resource "aws_vpc_security_group_ingress_rule" "alb" {
-  security_group_id = aws_security_group.tier["alb"].id
-  ip_protocol       = "tcp"
-  from_port         = var.infrastructure_demo ? 80 : 443
-  to_port           = var.infrastructure_demo ? 80 : 443
-  cidr_ipv4         = var.infrastructure_demo ? var.vpc_cidr : var.examiner_cidr
+  security_group_id            = aws_security_group.tier["alb"].id
+  ip_protocol                  = "tcp"
+  from_port                    = var.infrastructure_demo ? 80 : 443
+  to_port                      = var.infrastructure_demo ? 80 : 443
+  cidr_ipv4                    = var.rehearsal_website ? null : (var.infrastructure_demo ? var.vpc_cidr : var.examiner_cidr)
+  referenced_security_group_id = var.rehearsal_website ? aws_security_group.tier["app"].id : null
+}
+
+resource "aws_vpc_security_group_egress_rule" "rehearsal_tunnel" {
+  count                        = var.rehearsal_website ? 1 : 0
+  security_group_id            = aws_security_group.tier["app"].id
+  referenced_security_group_id = aws_security_group.tier["alb"].id
+  ip_protocol                  = "tcp"
+  from_port                    = 80
+  to_port                      = 80
+  description                  = "Allow the app instance to relay the Session Manager tunnel to the internal ALB."
 }
 resource "aws_vpc_security_group_egress_rule" "alb" {
   security_group_id            = aws_security_group.tier["alb"].id

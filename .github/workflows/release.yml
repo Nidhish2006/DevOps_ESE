@@ -38,6 +38,8 @@ jobs:
       TF_VAR_artifact_bucket: ${{ vars.ARTIFACT_BUCKET }}
       TF_VAR_certificate_arn: ${{ vars.CERTIFICATE_ARN }}
       TF_VAR_examiner_cidr: ${{ vars.EXAMINER_CIDR }}
+      TF_VAR_infrastructure_demo: ${{ vars.REHEARSAL_WEBSITE == 'true' }}
+      TF_VAR_rehearsal_website: ${{ vars.REHEARSAL_WEBSITE == 'true' }}
       ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
       STATE_BUCKET: ${{ vars.STATE_BUCKET }}
       LOCK_TABLE: ${{ vars.LOCK_TABLE }}

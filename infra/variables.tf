@@ -24,9 +24,18 @@ variable "vpc_cidr" {
   type = string
 }
 variable "infrastructure_demo" {
-  description = "Use a private HTTP listener and keep application capacity at zero for an infrastructure rehearsal."
+  description = "Use a private HTTP listener for the rehearsal."
   type        = bool
   default     = false
+}
+variable "rehearsal_website" {
+  description = "Run the website in private rehearsal mode and enable Session Manager port forwarding."
+  type        = bool
+  default     = false
+  validation {
+    condition     = !var.rehearsal_website || (var.infrastructure_demo && var.environment == "dev")
+    error_message = "The private rehearsal website requires infrastructure_demo=true in Dev."
+  }
 }
 variable "examiner_cidr" {
   description = "IPv4 network allowed to access the HTTPS listener."
@@ -51,7 +60,7 @@ variable "artifact_bucket" {
   type        = string
   default     = null
   validation {
-    condition     = var.infrastructure_demo || try(length(trimspace(var.artifact_bucket)) > 0, false)
+    condition     = (var.infrastructure_demo && !var.rehearsal_website) || try(length(trimspace(var.artifact_bucket)) > 0, false)
     error_message = "Supply a release bucket for an application deployment."
   }
 }
@@ -60,7 +69,7 @@ variable "release_sha" {
   type        = string
   default     = null
   validation {
-    condition     = var.infrastructure_demo || can(regex("^[a-f0-9]{40}$", var.release_sha))
+    condition     = (var.infrastructure_demo && !var.rehearsal_website) || can(regex("^[a-f0-9]{40}$", var.release_sha))
     error_message = "Supply a full lowercase Git commit SHA."
   }
 }

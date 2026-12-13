@@ -7,6 +7,9 @@ variable "log_group_name" {
 variable "infrastructure_demo" {
   type = bool
 }
+variable "rehearsal_website" {
+  type = bool
+}
 variable "log_group_arn" {
   type = string
 }

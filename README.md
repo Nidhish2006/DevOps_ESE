@@ -48,6 +48,20 @@ terraform -chdir=infra plan '-var-file=env/dev.tfvars' '-var=infrastructure_demo
 
 This mode puts an internal HTTP ALB in the private app subnets. The listener accepts traffic from the VPC CIDR. The launch template and Auto Scaling group are visible, with minimum, desired and maximum capacity all set to zero. An ACM certificate, examiner CIDR and application release are optional in this mode. The CloudWatch dashboard, alarms and SNS topic are still defined. Notifications for an empty fleet are disabled. NAT gateway, ALB and RDS costs still apply if the plan is deployed. Use the full application mode for browser, rollout, rollback and app recovery demonstrations.
 
+### Private Dev website rehearsal
+
+Set both `infrastructure_demo=true` and `rehearsal_website=true` to run one EC2 instance in Dev. The internal ALB accepts HTTP only from the app security group. Its target connection uses HTTPS, and MySQL requires TLS. The instance joins AWS Systems Manager through its role and uses the existing release bucket and SHA inputs. Publish the exact release before applying the workload plan. An ACM certificate and examiner CIDR are optional for this mode.
+
+After the approved apply and successful instance registration, run this from `infra/` in PowerShell with the authorized operator profile and the AWS Session Manager plugin installed:
+
+```powershell
+$alb = terraform output -raw alb_dns_name
+$node = aws autoscaling describe-auto-scaling-groups --region ap-south-1 --auto-scaling-group-names campusstack-dev --query "AutoScalingGroups[0].Instances[?LifecycleState=='InService'].InstanceId | [0]" --output text
+aws ssm start-session --region ap-south-1 --target $node --document-name AWS-StartPortForwardingSessionToRemoteHost --parameters "host=$alb,portNumber=80,localPortNumber=5082"
+```
+
+Leave the tunnel terminal open and show [CampusStack on the rehearsal computer](http://localhost:5082/). Check `/ready`, then add, refresh and delete a synthetic student. The browser reaches the internal ALB through the managed EC2 instance. Close the tunnel when the demo ends. [AWS Session Manager port forwarding](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-sessions-start.html)
+
 Run these local checks from the project root in PowerShell. The test process uses dummy identities and inputs. The workspace selection is scoped to the script block and restored on exit.
 
 ```powershell

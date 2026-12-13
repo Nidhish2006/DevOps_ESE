@@ -4,6 +4,12 @@ install -d -m 0755 /opt/campusstack /etc/campusstack
 echo '${config}' | base64 -d > /etc/campusstack/runtime.json
 release_uri=$(echo '${release_uri}' | base64 -d)
 region=$(echo '${region}' | base64 -d)
+if [[ '${enable_session_manager}' == true ]]; then
+    if ! systemctl cat amazon-ssm-agent >/dev/null 2>&1; then
+        dnf install -y amazon-ssm-agent
+    fi
+    systemctl enable --now amazon-ssm-agent
+fi
 aws s3 cp "$release_uri" /var/tmp/campusstack.tar.gz --region "$region" --only-show-errors
 if tar -tzf /var/tmp/campusstack.tar.gz app/install.sh >/dev/null 2>&1; then
     tar -xzf /var/tmp/campusstack.tar.gz --strip-components=1 -C /opt/campusstack

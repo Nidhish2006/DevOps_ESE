@@ -125,3 +125,7 @@ Set and verified AWS_ACCOUNT_ID, DELIVERY_ROLE_ARN, STATE_BUCKET and ARTIFACT_BU
 ### Infrastructure-only rehearsal mode
 
 The examiner demonstration can use `infrastructure_demo=true`. This mode uses an internal HTTP ALB limited to the VPC CIDR and leaves the Auto Scaling group at zero capacity. ACM, examiner CIDR and release inputs are optional in this mode. The usual HTTPS and release path remains the default for a working application demonstration. Monitoring resources remain in the graph and intentional empty-fleet notifications are disabled. The mock Dev rehearsal plan showed 46 additions, zero changes and zero deletions. Schema validation and twelve mock tests passed across the three workspaces. AWS was untouched by this change. The live workload plan still requires operator access to the workload backend and necessary AWS read permissions.
+
+### Live Dev plan · 14 December 2026
+
+Granted CampusStackOperator planning access for the Dev state object and its DynamoDB lock and digest keys, plus regional planning reads. Initialized the live S3 and DynamoDB backend, created the dev workspace and saved a live plan under the operator's local AppData CampusStack directory. Terraform proposed 46 additions, zero changes and zero deletions. Verified the planned internal HTTP listener, zero EC2 capacity and private db.t4g.micro MySQL instance. AWS lists MySQL 8.4 with gp3 for this class in Mumbai. The plan needs no ACM certificate, examiner CIDR or release artifact. Workload infrastructure remains pending explicit apply approval.

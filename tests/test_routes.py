@@ -38,6 +38,18 @@ def test_cross_origin_write_is_rejected():
     connect.assert_not_called()
 
 
+def test_rehearsal_website_preserves_browser_origin_through_alb():
+    connect = Mock()
+    client = create_app({**CONFIG, "trust_alb_proto": True}, connect).test_client()
+    headers = {"Origin": "http://localhost:5082", "X-Forwarded-Proto": "http"}
+    response = client.post("/api/students", base_url="https://localhost:5082", headers=headers, json={})
+    assert response.status_code == 400
+    response = client.post("/api/students", base_url="https://localhost:5082",
+                           headers={**headers, "Origin": "http://elsewhere.example"}, json={})
+    assert response.status_code == 403
+    connect.assert_not_called()
+
+
 def test_secret_lookup_contract(monkeypatch):
     import campusstack
 

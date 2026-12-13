@@ -6,6 +6,7 @@ import boto3
 import pymysql
 from botocore.exceptions import BotoCoreError, ClientError
 from flask import Flask, request
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 DB_ERRORS = (pymysql.MySQLError, BotoCoreError, ClientError, OSError)
 SCHEMA = """
@@ -32,6 +33,8 @@ def create_app(config=None, connect=None):
     if config is None:
         config = json.loads(Path("/etc/campusstack/runtime.json").read_text())
     app = Flask(__name__)
+    if config.get("trust_alb_proto"):
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1)
     app.config["MAX_CONTENT_LENGTH"] = 8 * 1024
     if connect is None:
         def connect():

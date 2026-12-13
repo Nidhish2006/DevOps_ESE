@@ -55,6 +55,7 @@ module "compute" {
   db_secret           = module.database.secret_arn
   certificate_arn     = var.certificate_arn
   infrastructure_demo = var.infrastructure_demo
+  rehearsal_website   = var.rehearsal_website
   artifact_bucket     = var.artifact_bucket
   release_sha         = var.release_sha
   region              = var.region

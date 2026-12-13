@@ -1,4 +1,7 @@
 data "aws_partition" "current" {}
+locals {
+  run_application = !var.infrastructure_demo || var.rehearsal_website
+}
 data "aws_ssm_parameter" "al2023" {
   name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
 }
@@ -17,10 +20,15 @@ resource "aws_iam_role_policy" "runtime" {
       { Effect = "Allow", Action = "secretsmanager:GetSecretValue", Resource = var.db_secret },
       { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = "${var.log_group_arn}:log-stream:*" },
       { Effect = "Allow", Action = "logs:DescribeLogStreams", Resource = var.log_group_arn }
-      ], var.infrastructure_demo ? [] : [
+      ], !local.run_application ? [] : [
       { Effect = "Allow", Action = "s3:GetObject", Resource = "arn:${data.aws_partition.current.partition}:s3:::${var.artifact_bucket}/releases/*/app.tar.gz" }
     ])
   })
+}
+resource "aws_iam_role_policy_attachment" "rehearsal_session_manager" {
+  count      = var.rehearsal_website ? 1 : 0
+  role       = aws_iam_role.instance.name
+  policy_arn = "arn:${data.aws_partition.current.partition}:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 resource "aws_iam_instance_profile" "app" {
   name = var.name
@@ -33,6 +41,7 @@ resource "aws_lb" "app" {
   security_groups            = [var.alb_group]
   subnets                    = var.infrastructure_demo ? var.app_subnets : var.public_subnets
   drop_invalid_header_fields = true
+  preserve_host_header       = var.rehearsal_website
 }
 resource "aws_lb_target_group" "app" {
   name     = var.name
@@ -86,18 +95,20 @@ resource "aws_launch_template" "app" {
     resource_type = "volume"
     tags          = var.tags
   }
-  user_data = var.infrastructure_demo ? null : base64encode(templatefile("${path.module}/startup.sh.tftpl", {
+  user_data = !local.run_application ? null : base64encode(templatefile("${path.module}/startup.sh.tftpl", {
     config = base64encode(jsonencode({
-      environment   = var.environment
-      version       = var.release_sha
-      region        = var.region
-      db_host       = var.db_host
-      db_port       = 3306
-      db_name       = "campusstack"
-      db_secret_arn = var.db_secret
+      environment     = var.environment
+      version         = var.release_sha
+      region          = var.region
+      db_host         = var.db_host
+      db_port         = 3306
+      db_name         = "campusstack"
+      db_secret_arn   = var.db_secret
+      trust_alb_proto = var.rehearsal_website
     }))
-    release_uri = base64encode("s3://${var.artifact_bucket}/releases/${var.release_sha}/app.tar.gz")
-    region      = base64encode(var.region)
+    release_uri            = base64encode("s3://${var.artifact_bucket}/releases/${var.release_sha}/app.tar.gz")
+    region                 = base64encode(var.region)
+    enable_session_manager = var.rehearsal_website
     agent_config = base64encode(jsonencode({
       logs = { logs_collected = { files = { collect_list = [{
         file_path       = "/var/log/campusstack.log"
@@ -109,9 +120,9 @@ resource "aws_launch_template" "app" {
 }
 resource "aws_autoscaling_group" "app" {
   name                      = var.name
-  min_size                  = var.infrastructure_demo ? 0 : 1
-  desired_capacity          = var.infrastructure_demo ? 0 : 1
-  max_size                  = var.infrastructure_demo ? 0 : 2
+  min_size                  = local.run_application ? 1 : 0
+  desired_capacity          = local.run_application ? 1 : 0
+  max_size                  = local.run_application ? 2 : 0
   vpc_zone_identifier       = var.app_subnets
   target_group_arns         = [aws_lb_target_group.app.arn]
   health_check_type         = "ELB"
@@ -136,5 +147,5 @@ resource "aws_autoscaling_group" "app" {
       propagate_at_launch = true
     }
   }
-  depends_on = [aws_lb_listener.app, aws_iam_role_policy.runtime]
+  depends_on = [aws_lb_listener.app, aws_iam_role_policy.runtime, aws_iam_role_policy_attachment.rehearsal_session_manager]
 }
