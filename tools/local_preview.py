@@ -1,4 +1,5 @@
 """Run the local CampusStack website with a disposable MySQL database."""
+import argparse
 from contextlib import contextmanager, suppress
 from datetime import datetime, timedelta, timezone
 from ipaddress import ip_address
@@ -90,5 +91,8 @@ def local_database(environment, version):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--port", type=int, default=5080)
+    args = parser.parse_args()
     with local_database("local", "local-preview") as (config, connect):
-        create_app(config, connect).run(host="127.0.0.1", port=5080, use_reloader=False)
+        create_app(config, connect).run(host="127.0.0.1", port=args.port, use_reloader=False)

@@ -14,4 +14,6 @@ button { background: #205940; color: white; cursor: pointer; }
 .delete { background: white; color: #81361f; }
 table { width: 100%; border-collapse: collapse; overflow-wrap: anywhere; }
 td, th { padding: .5rem; text-align: left; border-bottom: 1px solid #d5ddd7; }
-.notice { border-left: 4px solid #a25223; padding: .6rem 1rem; background: #fff0df; }
+.heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+#feedback:not(:empty) { border-left: 4px solid #26715b; padding: .6rem 1rem; background: white; }
+button:disabled { opacity: .6; cursor: wait; }

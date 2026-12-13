@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student register · CampusStack</title>
+  <link rel="stylesheet" href="/static/register.css">
+  <script defer src="/static/register.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">CampusStack</p>
+    <h1>Student register</h1>
+    <dl>
+      <div><dt>Environment</dt><dd id="environment">Loading…</dd></div>
+      <div><dt>Version</dt><dd><code id="version">Loading…</code></dd></div>
+      <div><dt>Database</dt><dd id="database">Checking…</dd></div>
+    </dl>
+  </header>
+  <noscript>Enable JavaScript to view and manage student records.</noscript>
+  <section>
+    <h2>Add a student</h2>
+    <form id="add-student" class="add" method="post">
+      <label>Roll number<input name="roll_number" required maxlength="32"></label>
+      <label>Student name<input name="name" required maxlength="100"></label>
+      <button id="submit" disabled>Add student</button>
+    </form>
+  </section>
+  <p id="feedback" role="status" aria-live="polite"></p>
+  <section>
+    <div class="heading"><h2>Students <span id="count"></span></h2>
+      <button type="button" id="refresh">Refresh</button></div>
+    <p id="empty">Loading records…</p>
+    <table hidden>
+      <thead><tr><th>Roll number</th><th>Name</th><th>Action</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+</main>
+</body>
+</html>

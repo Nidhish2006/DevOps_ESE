@@ -21,9 +21,10 @@ def test_database_outage():
     connect = Mock(side_effect=pymysql.OperationalError(2003, "private diagnostic"))
     client = create_app(CONFIG, connect).test_client()
     assert client.get("/ready").status_code == 503
-    response = client.get("/")
+    assert client.get("/").status_code == 200
+    response = client.get("/api/students")
     assert response.status_code == 503
-    assert b"Unavailable" in response.data
+    assert "unavailable" in response.json["error"]
     assert b"private diagnostic" not in response.data
     assert client.get("/health").status_code == 200
 
@@ -32,7 +33,8 @@ def test_cross_origin_write_is_rejected():
     connect = Mock()
     client = create_app(CONFIG, connect).test_client()
     for headers in ({}, {"Origin": "https://elsewhere.example"}):
-        assert client.post("/students/1/delete", headers=headers).status_code == 403
+        assert client.delete("/api/students/1", headers=headers).status_code == 403
+        assert client.post("/api/students", json={}, headers=headers).status_code == 403
     connect.assert_not_called()
 
 

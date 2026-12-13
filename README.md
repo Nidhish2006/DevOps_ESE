@@ -89,11 +89,13 @@ Use your own MySQL executable path if it differs. The preview and integration te
 
 | File or endpoint | Purpose |
 |---|---|
-| `app/campusstack.py` | Flask serves HTML and parameterized MySQL queries. Each worker creates the students table if needed on its first DB request. The unique roll number prevents duplicate registrations. |
-| `app/templates/students.html`, `app/static/register.css` | Browser interface for adding, viewing and deleting students and checking environment, release and connection status. |
+| `app/campusstack.py` | Flask serves the static frontend and JSON API, and executes parameterized MySQL queries. Each worker creates the students table if needed on its first DB request. The unique roll number prevents duplicate registrations. |
+| `app/static/index.html`, `register.css`, `register.js` | Browser interface for adding, viewing and deleting students and checking environment, release and connection status. |
 | `GET /health`, `GET /ready` | Liveness works independently of the database. Readiness verifies the students table is accessible and returns 503 during a DB outage. |
 | `app/install.sh`, `app/campusstack.service` | The Amazon Linux 2023 installer creates a Python 3.12 virtual environment, installs dependencies, downloads the RDS CA bundle and prepares a target TLS certificate. systemd starts Gunicorn on HTTPS 8443 under a dedicated user. |
 | `tools/local_preview.py`, `tests/` | Launch a self-contained browser preview and exercise routes, outages and the real MySQL lifecycle. Local tests supply credentials in memory. In AWS the instance role reads the configured Secrets Manager secret at runtime. |
+
+The browser loads HTML, CSS and JavaScript from the same origin as the API. JavaScript calls `GET /api/students` to list the roster, `POST /api/students` with JSON fields `roll_number` and `name` to add a record, and `DELETE /api/students/<id>` to remove it. The API returns 201 for creation, 204 for deletion and 409 for a duplicate roll number. A failed roster request leaves the page available with a Refresh button. Use `tools/local_preview.py --port 5081` to run alongside a previous preview on port 5080.
 
 For the release stage, archive the **contents** of `app/` at the archive root. From a committed checkout, `git archive --format=tar.gz --output=app.tar.gz HEAD:app` builds the layout expected by the Phase 2 startup script. Store the resulting archive outside Git. Phase 4 will publish it under the commit SHA. The database connector verifies the RDS certificate chain and endpoint hostname. [Amazon RDS certificate bundles](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.SSL.html)
 

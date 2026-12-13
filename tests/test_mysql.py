@@ -24,16 +24,16 @@ def test_mysql_student_lifecycle(mysql):
     with connect() as conn, conn.cursor() as cursor:
         cursor.execute("SHOW SESSION STATUS LIKE 'Ssl_cipher'")
         assert cursor.fetchone()["Value"]
-    assert b"No students registered" in client.get("/").data
-    assert client.post("/students", data={"name": "   "}, headers=headers).status_code == 400
-    assert client.post("/students", data=student, headers=headers).status_code == 303
-    assert client.post("/students", data=student, headers=headers).status_code == 409
-    page = create_app(config, connect).test_client().get("/")
-    assert b"ESE-17" in page.data and b"&lt;Test&gt;" in page.data
-    assert b"Connected" in page.data and config["version"].encode() in page.data
-    with connect() as conn, conn.cursor() as cursor:
-        cursor.execute("SELECT id FROM students WHERE roll_number = %s", ("ESE-17",))
-        path = "/students/{}/delete".format(cursor.fetchone()["id"])
-    assert client.post(path, headers=headers).status_code == 303
-    assert client.post(path, headers=headers).status_code == 404
-    assert b"No students registered" in client.get("/").data
+    url = "/api/students"
+    assert client.get(url).json == {"students": []}
+    for payload in ([], {"name": "   "}, {"name": 42, "roll_number": "19"}):
+        assert client.post(url, json=payload, headers=headers).status_code == 400
+    assert client.post(url, json=student, headers=headers).status_code == 201
+    assert client.post(url, json=student, headers=headers).status_code == 409
+    rows = create_app(config, connect).test_client().get(url).json["students"]
+    assert len(rows) == 1
+    assert rows[0] == {**student, "id": rows[0]["id"]}
+    path = f"{url}/{rows[0]['id']}"
+    assert client.delete(path, headers=headers).status_code == 204
+    assert client.delete(path, headers=headers).status_code == 404
+    assert client.get(url).json == {"students": []}
