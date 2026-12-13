@@ -1,0 +1,67 @@
+name: CampusStack release
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: Protected deployment environment
+        required: true
+        type: choice
+        options: [dev, test, prod]
+      operation:
+        description: Publish current commit, deploy it, or roll back to a prior published commit
+        required: true
+        type: choice
+        options: [publish, deploy, rollback]
+      rollback_sha:
+        description: Previously deployed release SHA (rollback only)
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: campusstack-${{ inputs.stage }}
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: ${{ inputs.stage }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      OPERATION: ${{ inputs.operation }}
+      ROLLBACK_SHA: ${{ inputs.rollback_sha }}
+      TF_WORKSPACE: ${{ inputs.stage }}
+      TF_VAR_region: ${{ vars.AWS_REGION }}
+      TF_VAR_account_id: ${{ vars.AWS_ACCOUNT_ID }}
+      TF_VAR_artifact_bucket: ${{ vars.ARTIFACT_BUCKET }}
+      TF_VAR_certificate_arn: ${{ vars.CERTIFICATE_ARN }}
+      TF_VAR_examiner_cidr: ${{ vars.EXAMINER_CIDR }}
+      ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
+      STATE_BUCKET: ${{ vars.STATE_BUCKET }}
+      LOCK_TABLE: ${{ vars.LOCK_TABLE }}
+      AWS_RETRY_MODE: standard
+      AWS_MAX_ATTEMPTS: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install -r tests/requirements.txt
+          python -m pytest -q
+          node --check app/static/register.js
+          bash -n app/install.sh
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.14.7
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.DELIVERY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
+      - run: bash tools/release.sh

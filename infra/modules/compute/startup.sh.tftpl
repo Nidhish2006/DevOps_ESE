@@ -5,6 +5,20 @@ echo '${config}' | base64 -d > /etc/campusstack/runtime.json
 release_uri=$(echo '${release_uri}' | base64 -d)
 region=$(echo '${region}' | base64 -d)
 aws s3 cp "$release_uri" /var/tmp/campusstack.tar.gz --region "$region" --only-show-errors
-tar -xzf /var/tmp/campusstack.tar.gz -C /opt/campusstack
+if tar -tzf /var/tmp/campusstack.tar.gz app/install.sh >/dev/null 2>&1; then
+    tar -xzf /var/tmp/campusstack.tar.gz --strip-components=1 -C /opt/campusstack
+else
+    tar -xzf /var/tmp/campusstack.tar.gz -C /opt/campusstack
+fi
 cd /opt/campusstack
+install -d -m 0755 /etc/systemd/system/campusstack.service.d
+cat > /etc/systemd/system/campusstack.service.d/logging.conf <<'EOF'
+[Service]
+StandardOutput=append:/var/log/campusstack.log
+StandardError=append:/var/log/campusstack.log
+EOF
+dnf install -y amazon-cloudwatch-agent
+echo '${agent_config}' | base64 -d > /etc/campusstack/cloudwatch.json
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
+    -a fetch-config -m ec2 -c file:/etc/campusstack/cloudwatch.json -s
 bash install.sh

@@ -1,0 +1,65 @@
+name: CampusStack CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  terraform:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.14.7
+      - run: terraform fmt -check -recursive
+      - name: Validate both roots and plan all workspaces with mocked AWS
+        run: |
+          for root in bootstrap infra; do
+            terraform -chdir="$root" init -backend=false -input=false -lockfile=readonly
+            terraform -chdir="$root" validate
+          done
+          for stage in dev test prod; do
+            TF_WORKSPACE="$stage" terraform -chdir=infra test "-var-file=env/$stage.tfvars"
+          done
+  application:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install -r tests/requirements.txt
+      - run: python -m pytest -q
+      - run: |
+          node --check app/static/register.js
+          for script in app/install.sh infra/modules/compute/startup.sh.tftpl tools/release.sh; do
+            bash -n "$script"
+          done
+      - name: Package commit release
+        run: git archive --format=tar.gz --output=app.tar.gz HEAD app
+      - uses: actions/upload-artifact@v6
+        with:
+          name: campusstack-${{ github.sha }}
+          path: app.tar.gz
+  checkov:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        root: [bootstrap, infra]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install checkov==3.2.495
+      - name: Scan Terraform and capture findings
+        run: checkov -d "$SCAN_ROOT" --framework terraform -o cli -o junitxml --output-file-path console,checkov.xml --soft-fail --skip-download
+        env:
+          SCAN_ROOT: ${{ matrix.root }}
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: checkov-${{ matrix.root }}
+          path: checkov.xml

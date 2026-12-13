@@ -15,7 +15,9 @@ resource "aws_iam_role_policy" "runtime" {
     Version = "2012-10-17"
     Statement = [
       { Effect = "Allow", Action = "s3:GetObject", Resource = "arn:${data.aws_partition.current.partition}:s3:::${var.artifact_bucket}/releases/*/app.tar.gz" },
-      { Effect = "Allow", Action = "secretsmanager:GetSecretValue", Resource = var.db_secret }
+      { Effect = "Allow", Action = "secretsmanager:GetSecretValue", Resource = var.db_secret },
+      { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = "${var.log_group_arn}:log-stream:*" },
+      { Effect = "Allow", Action = "logs:DescribeLogStreams", Resource = var.log_group_arn }
     ]
   })
 }
@@ -90,6 +92,13 @@ resource "aws_launch_template" "app" {
     }))
     release_uri = base64encode("s3://${var.artifact_bucket}/releases/${var.release_sha}/app.tar.gz")
     region      = base64encode(var.region)
+    agent_config = base64encode(jsonencode({
+      logs = { logs_collected = { files = { collect_list = [{
+        file_path       = "/var/log/campusstack.log"
+        log_group_name  = var.log_group_name
+        log_stream_name = "{instance_id}"
+      }] } } }
+    }))
   }))
 }
 resource "aws_autoscaling_group" "app" {

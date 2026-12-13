@@ -1,6 +1,6 @@
 # CampusStack | UC02 examination plan
 
-**Phase 3 implemented locally · Examination 14 December.** Workload Terraform and the student website have passed local checks. CI/CD, monitoring, cloud tests and live examination evidence are pending. Stop after each phase for team lead confirmation. Obtain separate explicit approval for apply, destroy and any chargeable operation, including workflow runs that perform them.
+**Phase 4 implemented locally · Examination 14 December.** Workload Terraform, the student website, CI/CD configuration and monitoring have passed local checks. GitHub environment setup, cloud rehearsal and live evidence remain pending. Stop after each phase for team lead confirmation. Obtain separate explicit approval for apply, destroy and any chargeable operation, including workflow runs that perform them.
 
 ## Source and scope
 
@@ -89,3 +89,13 @@ Local checks passed on Windows with Python 3.13 and disposable MySQL 8.0.44. Fiv
 ### Frontend revision
 
 The register is now a static HTML, CSS and JavaScript frontend backed by the Flask JSON API. The browser edits records through /api/students and fetches release metadata from /health. Removed the Jinja page and its form handlers. The API, frontend and service still ship in the same EC2 release archive. Five API and MySQL tests passed. A headless Edge browser verified add, duplicate rejection, persistence after reload, literal rendering of angle brackets, deletion, simulated outage and recovery. The revised local preview used port 5081 to preserve the earlier preview session. No AWS operations were performed.
+
+## Phase 4 completion
+
+CI now defines format, schema and mocked plan checks, application tests, artifact packaging and per-root Checkov report uploads. A separate, manually dispatched workflow uses protected GitHub environments and Terraform-managed OIDC roles. It can publish the first SHA-addressed release, roll out a new release to an existing workload, or redeploy a previously published SHA. The saved-plan guard permits only in-place updates to the existing launch template and Auto Scaling group. The workflow verifies refresh completion and the launch template version of a healthy ALB target. The bootstrap operator still creates the first workload.
+
+Added CloudWatch Agent collection for EC2 application output, a per-workspace log group, dashboard and healthy-target and 5xx alarms. SNS receives alarm notifications. Set an email and confirm the subscription during the rehearsal.
+
+Local checks passed for recursive formatting, validation of both Terraform roots, nine mocked workspace tests, five app tests including disposable MySQL, workflow YAML parsing, shell and JavaScript syntax, and four synthetic release-plan guard cases. Checkov 3.2.495 reported 38 passes and 12 findings in bootstrap and 86 passes and 21 findings in infra, with zero parsing errors. JUnit output was verified. Findings remain visible in report-only CI, including demo retention, available AZ redundancy and optional logging and encryption controls.
+
+Nothing was pushed to GitHub or provisioned in AWS. Before live use, configure the protected GitHub environments and take the approved operator through bootstrap, publish and the initial workspace apply. Verify OIDC permissions, actual rolling deployment and rollback, agent log ingestion, SNS delivery, state locking and final cleanup during the approved rehearsal.

@@ -57,5 +57,7 @@ module "compute" {
   artifact_bucket = var.artifact_bucket
   release_sha     = var.release_sha
   region          = var.region
+  log_group_name  = aws_cloudwatch_log_group.app.name
+  log_group_arn   = aws_cloudwatch_log_group.app.arn
   depends_on      = [aws_vpc_security_group_egress_rule.app_https, aws_vpc_security_group_ingress_rule.app, aws_vpc_security_group_ingress_rule.db]
 }

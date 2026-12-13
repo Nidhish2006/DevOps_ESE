@@ -97,7 +97,27 @@ Use your own MySQL executable path if it differs. The preview and integration te
 
 The browser loads HTML, CSS and JavaScript from the same origin as the API. JavaScript calls `GET /api/students` to list the roster, `POST /api/students` with JSON fields `roll_number` and `name` to add a record, and `DELETE /api/students/<id>` to remove it. The API returns 201 for creation, 204 for deletion and 409 for a duplicate roll number. A failed roster request leaves the page available with a Refresh button. Use `tools/local_preview.py --port 5081` to run alongside a previous preview on port 5080.
 
-For the release stage, archive the **contents** of `app/` at the archive root. From a committed checkout, `git archive --format=tar.gz --output=app.tar.gz HEAD:app` builds the layout expected by the Phase 2 startup script. Store the resulting archive outside Git. Phase 4 will publish it under the commit SHA. The database connector verifies the RDS certificate chain and endpoint hostname. [Amazon RDS certificate bundles](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.SSL.html)
+The release workflow packages the tracked `app/` tree using `git archive --format=tar.gz --output=app.tar.gz HEAD app`. A commit archive gives the files a stable timestamp. EC2 startup removes the leading `app/` directory while extracting. The database connector verifies the RDS certificate chain and endpoint hostname. [Amazon RDS certificate bundles](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.SSL.html)
+
+## Phase 4 delivery and monitoring
+
+| Component | Purpose |
+|---|---|
+| `.github/workflows/ci.yml` | Runs on pull requests and pushes to main. Formats and validates both Terraform roots, plans the three workspaces with a mock provider, tests the app, packages the commit, and uploads Checkov JUnit reports for both roots. Set MYSQLD or put mysqld on PATH to include the disposable MySQL test. |
+| `bootstrap/delivery.tf` | Creates a private, versioned release bucket with conditional writes and one GitHub OIDC role per environment. Set the owner/repository through `github_repository`. If the AWS account already has a GitHub OIDC provider, supply its ARN via `existing_github_oidc_provider_arn`. |
+| `.github/workflows/release.yml` | Dispatches publish, deploy or rollback against a protected GitHub environment. The job exchanges its GitHub OIDC token for a short-lived AWS session and serializes releases per stage. |
+| `tools/release.sh`, `tools/check_release_plan.py` | Publish a SHA-addressed artifact, check the saved Terraform plan and permit only in-place launch template and Auto Scaling group changes. Wait for a rolling refresh and an ALB target using the expected launch template version. |
+| `infra/monitoring.tf` | Creates a dashboard for healthy targets, 5xx responses and p95 latency, plus alarms, an SNS topic and an optional email subscription. The EC2 startup script configures the CloudWatch agent to collect Gunicorn logs into a seven-day log group. |
+
+### Setup after deployment authorization
+
+1. In GitHub, create environments named `dev`, `test` and `prod`. Restrict deployments to `main`, set required reviewers where supported, and protect `main` with CI and review. The OIDC trust matches exact repository and environment claims, so use GitHub environment branch rules to enforce the allowed branch. [GitHub OIDC for AWS](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)
+2. Apply the bootstrap using the approved operator role and configure each GitHub environment with `AWS_REGION`, `AWS_ACCOUNT_ID`, `DELIVERY_ROLE_ARN`, `STATE_BUCKET`, `LOCK_TABLE`, `ARTIFACT_BUCKET`, `CERTIFICATE_ARN`, and `EXAMINER_CIDR`. Set `ALERT_EMAIL` as an environment secret if email alarms are required. Supply the same value privately when the operator provisions the workload. The subscription is created through Terraform and must be confirmed by its recipient.
+3. Dispatch **publish** from main to store the first artifact. It prints the commit in the GitHub run and stores `releases/<commit-sha>/app.tar.gz`. Provision the selected workspace with the operator role using that SHA and the same GitHub environment inputs. Complete any infrastructure changes with the operator before running a release.
+4. After an app change merges, dispatch **deploy** from main. The workflow uses the selected commit, saves and checks a locked plan, then applies it to the existing workspace. Verify the displayed SHA and `/ready` through the allowed ALB client. The runner checks target health through AWS APIs so ingress can stay restricted.
+5. To roll back, dispatch **rollback** with a full known-good SHA already published to S3. This runs the same update and health checks using the previous artifact. Verify the UI version, DB readiness and retained synthetic student record. If a prior refresh is still active, let it finish or have the approved operator cancel it before retrying.
+
+Capture the Actions runs for release and rollback, the dashboard, application logs and an SNS alarm or recovery email. Keep the Checkov reports. The scan reports findings without failing the workflow. Review the existing demo trade-offs, including Single-AZ RDS, seven-day log retention, optional higher-cost protections and disabled deletion protection. During final cleanup, clear both versioned state and release bucket objects after workload teardown.
 
 ## Team branches
 
