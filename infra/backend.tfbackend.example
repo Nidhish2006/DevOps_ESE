@@ -1,0 +1,4 @@
+# Copy to a private file ending in .tfbackend. Substitute bootstrap outputs.
+bucket = "REPLACE_WITH_BOOTSTRAP_BUCKET"
+region = "ap-south-1"
+dynamodb_table = "campusstack-state-locks"

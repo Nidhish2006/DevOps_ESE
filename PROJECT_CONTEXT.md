@@ -1,6 +1,6 @@
 # CampusStack | UC02 examination plan
 
-**13 December 2026 · Phase 1 complete · Examination 14 December.** Scope review, workstation inventory and local backend foundation are complete. Workload implementation, cloud tests and evidence collection are pending. Stop after each phase for team lead confirmation. Obtain separate explicit approval for apply, destroy and any chargeable operation, including workflow runs that perform them.
+**Phase 2 complete locally · Examination 14 December.** The workload Terraform and backend foundation have passed local validation. Application implementation, CI/CD, monitoring, cloud tests and evidence collection are pending. Stop after each phase for team lead confirmation. Obtain separate explicit approval for apply, destroy and any chargeable operation, including workflow runs that perform them.
 
 ## Source and scope
 
@@ -67,3 +67,13 @@ Confirmed on Windows using local version commands and Python module discovery: T
 Phase 1 initialized Git on main and added ignore rules, bootstrap HCL, the provider lock file and a README with the IAM design, module handoffs and local validation commands. Terraform 1.14.7 installed signed hashicorp/aws 6.75.0 using backend-free initialization. Recursive formatting and provider schema validation passed. Git ignore probes covered state, backups, saved plans, private tfvars and credentials. The provider lock and approved environment tfvars paths are eligible for tracking.
 
 The region and account ID are required deployment inputs, left for the team to select. Use a protected state path outside OneDrive for live bootstrap. Phase 1 used local checks only. AWS permissions, resource creation and lock behavior await approved rehearsal. Next decision is confirmation for Phase 2 (workload Terraform).
+
+Follow-up CLI check: the default profile authenticated successfully with STS GetCallerIdentity in the current shell. The configured region is ap-south-1. The active identity is an IAM user. Before a live Terraform plan, select an assumed-role session and verify its identity. Provisioning permissions remain untested.
+
+## Phase 2 completion
+
+Implemented the workload root, S3 backend configuration, dev/test/prod tfvars, restricted per-tier security groups and three reusable modules under infra/. The network uses six subnets and a single NAT. Compute uses HTTPS on both ALB hops, an EC2 instance role and an ELB-health-aware ASG. The database uses private encrypted Single-AZ MySQL with RDS-managed credentials and mandatory TLS. Mumbai is the default region, matching the CLI. Inputs still require an explicit account, restricted examiner CIDR, certificate ARN, release bucket and commit SHA.
+
+Formatting, backend-free provider initialization and schema validation passed. Mock-provider plan tests passed for all three environments (nine checks). Separate negative runs rejected dev tfvars in both default and prod. No AWS role was assumed and no live resources or remote workspaces were created. IAM permissions, TLS/DNS, instance startup, DB connectivity and availability of the selected RDS class/version in-region remain live checks.
+
+Next decision is Phase 3, the Flask application and installer. Match the runtime contract in the README, including HTTPS port 8443, /health and runtime.json. The pipeline, logging permissions and alarm resources belong to Phase 4. The release object and certificate must exist before a live workload deployment.

@@ -36,6 +36,43 @@ Formatting checks the HCL layout. Initialization installs provider dependencies 
 - **Database → compute (Member 2).** Pass DB endpoint, port and managed secret ARN. EC2 retrieves credentials at runtime with its role. Compute accepts artifact bucket/key and version and exports ALB and ASG identifiers for monitoring.
 - **Per-environment root (Member 1).** Use the same module calls and matching dev/test/prod inputs. Set the backend workspace prefix explicitly in Phase 2 and scope IAM paths to match. The root will reject mismatched workspace and environment values.
 
-## Git workflow
+## Phase 2 workload
+
+Run these local checks from the project root in PowerShell. The test process uses dummy identities and inputs. The workspace selection is scoped to the script block and restored on exit.
+
+```powershell
+terraform -chdir=infra init -backend=false -input=false -lockfile=readonly
+terraform -chdir=infra validate
+& {
+    $priorWorkspace = $env:TF_WORKSPACE
+    try {
+        foreach ($stage in 'dev', 'test', 'prod') {
+            $env:TF_WORKSPACE = $stage
+            terraform -chdir=infra test "-var-file=env/$stage.tfvars"
+            if ($LASTEXITCODE -ne 0) { throw "Test failed for $stage" }
+        }
+    } finally {
+        $env:TF_WORKSPACE = $priorWorkspace
+    }
+}
+```
+
+The workload root is `infra/`. The S3 backend in `versions.tf` puts each named workspace at `environments/<workspace>/workload/terraform.tfstate`. When the backend exists, its bootstrap outputs supply the three values illustrated in `backend.tfbackend.example`. The current validation workflow skips that backend.
+
+| File | What to explain in the viva |
+|---|---|
+| `infra/main.tf`, `variables.tf`, `env/*.tfvars` | The root wires the same three modules for each environment. The environment input must match the active workspace. The provider checks the intended account, and STS identity must be an assumed role. Each environment gets a different /16 CIDR. |
+| `modules/network/` | Each of two standard AZs contains public, app and DB subnets. Public routes use an internet gateway, private app routes use one shared NAT, and DB routes stay local. The single NAT lowers hourly cost and creates an AZ dependency. |
+| `security.tf` | Examiner CIDR → ALB on 443, ALB SG → app SG on 8443, app SG → DB SG on 3306. App instances can initiate HTTPS to retrieve software, artifacts and secrets. |
+| `modules/database/` | Private, encrypted Single-AZ RDS MySQL 8.4, two-AZ subnet group, mandatory TLS, one-day backups and an RDS-managed master secret. Final snapshots are disabled for disposable exam data. |
+| `modules/compute/` | HTTPS listener, HTTPS target group, Amazon Linux 2023 launch template, encrypted EBS, IMDSv2, instance role and ELB-health-aware ASG. One instance serves normally, two can overlap during a rolling refresh. |
+| `modules/compute/startup.sh.tftpl` | Writes runtime metadata to `/etc/campusstack/runtime.json`, fetches the selected release and executes its installer. The instance reads the DB secret at runtime. Secret values stay out of user data and tfvars. |
+| `outputs.tf` and `tests/workload.tftest.hcl` | The outputs identify the ALB, ASG and target group for later integration. The tests exercise Terraform plans using a mocked AWS provider. |
+
+**Integration contract.** Phase 3 must deliver a tarball with `install.sh` at its root, a service listening on HTTPS 8443, and `GET /health` returning 200 without a database query. The release needs to configure its target-side TLS certificate and verify the RDS server certificate. The ALB encrypts its target connection and relies on the security groups to restrict peers. The release pipeline must publish an immutable `releases/<full-commit-sha>/app.tar.gz` in the private release bucket and restrict write access because the installer runs as root. The current runtime role reads release objects and the environment's RDS-managed secret. That secret carries master privileges; include a limited application DB user and separate credential in the application integration before using real student data.
+
+**Live prerequisites.** Use an assumed-role profile, actual account ID, approved examiner CIDR, an issued regional ACM certificate and matching DNS record, an existing artifact bucket and a published release SHA. Confirm engine/class availability in the chosen region and the cost estimate before approval. Phase 2 validates the infrastructure definition locally. The application, release pipeline and live health evidence arrive in subsequent phases.
+
+## Contribution branches
 
 Use local main as the integration branch. Each member creates a focused branch using `git switch -c feature/<topic>`, stages named files with `git add <files>`, and inspects `git diff --cached` before committing. Use the actual contributor's identity for their work. When GitHub is connected, review and merge through pull requests. Keep scope, verification results and pending work current in the project context.

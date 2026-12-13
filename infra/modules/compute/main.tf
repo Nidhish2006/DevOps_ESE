@@ -1,0 +1,125 @@
+data "aws_partition" "current" {}
+data "aws_ssm_parameter" "al2023" {
+  name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
+}
+resource "aws_iam_role" "instance" {
+  name = "${var.name}-instance"
+  assume_role_policy = jsonencode({
+    Version   = "2012-10-17"
+    Statement = [{ Action = "sts:AssumeRole", Effect = "Allow", Principal = { Service = "ec2.amazonaws.com" } }]
+  })
+}
+resource "aws_iam_role_policy" "runtime" {
+  role = aws_iam_role.instance.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      { Effect = "Allow", Action = "s3:GetObject", Resource = "arn:${data.aws_partition.current.partition}:s3:::${var.artifact_bucket}/releases/*/app.tar.gz" },
+      { Effect = "Allow", Action = "secretsmanager:GetSecretValue", Resource = var.db_secret }
+    ]
+  })
+}
+resource "aws_iam_instance_profile" "app" {
+  name = var.name
+  role = aws_iam_role.instance.name
+}
+resource "aws_lb" "app" {
+  name                       = var.name
+  internal                   = false
+  load_balancer_type         = "application"
+  security_groups            = [var.alb_group]
+  subnets                    = var.public_subnets
+  drop_invalid_header_fields = true
+}
+resource "aws_lb_target_group" "app" {
+  name     = var.name
+  port     = 8443
+  protocol = "HTTPS"
+  vpc_id   = var.vpc_id
+  health_check {
+    protocol = "HTTPS"
+    path     = "/health"
+    matcher  = "200"
+  }
+}
+resource "aws_lb_listener" "https" {
+  load_balancer_arn = aws_lb.app.arn
+  port              = 443
+  protocol          = "HTTPS"
+  certificate_arn   = var.certificate_arn
+  ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.app.arn
+  }
+}
+resource "aws_launch_template" "app" {
+  name_prefix            = "${var.name}-"
+  image_id               = nonsensitive(data.aws_ssm_parameter.al2023.value)
+  instance_type          = "t3.micro"
+  vpc_security_group_ids = [var.app_group]
+  iam_instance_profile {
+    name = aws_iam_instance_profile.app.name
+  }
+  metadata_options {
+    http_tokens   = "required"
+    http_endpoint = "enabled"
+  }
+  block_device_mappings {
+    device_name = "/dev/xvda"
+    ebs {
+      volume_type           = "gp3"
+      volume_size           = 8
+      encrypted             = true
+      delete_on_termination = true
+    }
+  }
+  tag_specifications {
+    resource_type = "volume"
+    tags          = var.tags
+  }
+  user_data = base64encode(templatefile("${path.module}/startup.sh.tftpl", {
+    config = base64encode(jsonencode({
+      environment   = var.environment
+      version       = var.release_sha
+      region        = var.region
+      db_host       = var.db_host
+      db_port       = 3306
+      db_name       = "campusstack"
+      db_secret_arn = var.db_secret
+    }))
+    release_uri = base64encode("s3://${var.artifact_bucket}/releases/${var.release_sha}/app.tar.gz")
+    region      = base64encode(var.region)
+  }))
+}
+resource "aws_autoscaling_group" "app" {
+  name                      = var.name
+  min_size                  = 1
+  desired_capacity          = 1
+  max_size                  = 2
+  vpc_zone_identifier       = var.app_subnets
+  target_group_arns         = [aws_lb_target_group.app.arn]
+  health_check_type         = "ELB"
+  health_check_grace_period = 300
+  launch_template {
+    id      = aws_launch_template.app.id
+    version = tostring(aws_launch_template.app.latest_version)
+  }
+  instance_refresh {
+    strategy = "Rolling"
+    preferences {
+      min_healthy_percentage = 100
+      max_healthy_percentage = 200
+      instance_warmup        = 120
+    }
+  }
+  dynamic "tag" {
+    for_each = merge(var.tags, { Name = var.name })
+    content {
+      key                 = tag.key
+      value               = tag.value
+      propagate_at_launch = true
+    }
+  }
+  depends_on = [aws_lb_listener.https, aws_iam_role_policy.runtime]
+}

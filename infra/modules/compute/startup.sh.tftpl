@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+install -d -m 0755 /opt/campusstack /etc/campusstack
+echo '${config}' | base64 -d > /etc/campusstack/runtime.json
+release_uri=$(echo '${release_uri}' | base64 -d)
+region=$(echo '${region}' | base64 -d)
+aws s3 cp "$release_uri" /var/tmp/campusstack.tar.gz --region "$region" --only-show-errors
+tar -xzf /var/tmp/campusstack.tar.gz -C /opt/campusstack
+cd /opt/campusstack
+bash install.sh
