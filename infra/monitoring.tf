@@ -4,6 +4,12 @@ variable "alert_email" {
   default     = null
 }
 
+variable "dashboard_health_title" {
+  description = "Label for the dashboard's healthy-targets widget. Changing it updates only the dashboard."
+  type        = string
+  default     = "Healthy targets"
+}
+
 resource "aws_cloudwatch_log_group" "app" {
   name              = "/campusstack/${var.environment}/app"
   retention_in_days = 7
@@ -56,7 +62,7 @@ resource "aws_cloudwatch_dashboard" "app" {
   dashboard_body = jsonencode({
     widgets = [
       { type = "metric", x = 0, y = 0, width = 8, height = 6, properties = {
-        title   = "Healthy targets", region = var.region, period = 60, stat = "Maximum",
+        title   = var.dashboard_health_title, region = var.region, period = 60, stat = "Maximum",
         metrics = [["AWS/ApplicationELB", "HealthyHostCount", "LoadBalancer", module.compute.alb_arn_suffix, "TargetGroup", module.compute.target_group_suffix]]
       } },
       { type = "metric", x = 8, y = 0, width = 8, height = 6, properties = {

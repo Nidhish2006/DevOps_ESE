@@ -2,6 +2,8 @@
 
 University DevOps examination project for UC02. The first runnable component is the Terraform bootstrap for shared state. [Project context](PROJECT_CONTEXT.md) maps each implementation phase to the marks and evidence required.
 
+Use the [live exam walkthrough](EXAM_DEMO.md) for the two-terminal lock demonstration, the dashboard apply and the private Dev website.
+
 ## Phase 1 on Windows
 
 Run these from the repository root. They need Terraform 1.14.7 and internet access to install the locked AWS provider. They can run without AWS credentials.
