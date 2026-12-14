@@ -143,3 +143,7 @@ The approved Dev apply completed with 48 additions, zero changes and zero deleti
 Added the exam walkthrough and terminal setup helper. The live apply demonstration changes the healthy-targets widget label through a Terraform variable. Verified an interactive plan of zero additions, one dashboard update and zero deletions. A concurrent Dev plan failed on the DynamoDB lock while the first apply waited for approval. Cancelled the test apply normally so the label change remains available for the exam. Verified that the deployed dashboard retains its original label and that the website database is connected.
 
 Added role-specific viva guides under docs/viva and the presenter order in EXAM_DEMO.md. Reverified the live campusstack-dev dashboard, its three widgets, both CloudWatch alarms in OK, one application log stream and the connected website. Individual contribution claims should reflect each member's actual work, reviews and tests.
+
+### AWS teardown complete · 14 December 2026
+
+Verified Dev teardown, including the EC2 fleet, EBS volume, Elastic IP, NAT gateway, ALB, RDS instance and snapshots, managed database secret, and monitoring resources. After the versioned buckets were emptied and the bootstrap destroy completed, verified that both buckets, the DynamoDB lock table, the GitHub OIDC provider, the delivery roles and CampusStackOperator were absent. Local bootstrap state records zero managed resources. Private plan transcripts and the rehearsal evidence remain in the local CampusStack AppData directory.
