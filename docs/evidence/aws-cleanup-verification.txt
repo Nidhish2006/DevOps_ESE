@@ -1,0 +1,19 @@
+CampusStack AWS teardown verification
+14 December 2026 · ap-south-1
+Read-only AWS API results after teardown
+
+S3 state bucket: absent
+S3 release bucket: absent
+DynamoDB lock table: absent
+GitHub OIDC provider: absent
+IAM operator role: absent
+IAM app and delivery roles: absent
+Dev RDS instance: absent
+Dev RDS snapshots: absent
+Dev load balancer: absent
+Dev Auto Scaling group: absent
+Project Elastic IPs: absent
+Project EBS volumes: absent
+Active project NAT gateways: absent
+Active project EC2 instances: absent
+Managed resources in local bootstrap state: 0

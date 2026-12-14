@@ -1,0 +1,31 @@
+aws_iam_openid_connect_provider.github[0]: Creating...
+aws_dynamodb_table.locks: Creating...
+aws_s3_bucket.releases: Creating...
+aws_s3_bucket.state: Creating...
+aws_iam_openid_connect_provider.github[0]: Creation complete after 7s [id=arn:aws:iam::[account]:oidc-provider/token.actions.githubusercontent.com]
+aws_iam_role.delivery["dev"]: Creating...
+aws_iam_role.delivery["prod"]: Creating...
+aws_iam_role.delivery["test"]: Creating...
+aws_dynamodb_table.locks: Still creating... [00m10s elapsed]
+aws_s3_bucket.releases: Still creating... [00m10s elapsed]
+aws_s3_bucket.state: Still creating... [00m10s elapsed]
+aws_iam_role.delivery["dev"]: Creation complete after 10s [id=campusstack-dev-delivery]
+aws_iam_role.delivery["test"]: Still creating... [00m10s elapsed]
+aws_iam_role.delivery["prod"]: Still creating... [00m10s elapsed]
+aws_iam_role.delivery["test"]: Creation complete after 11s [id=campusstack-test-delivery]
+aws_dynamodb_table.locks: Still creating... [00m20s elapsed]
+aws_iam_role.delivery["prod"]: Creation complete after 16s [id=campusstack-prod-delivery]
+aws_dynamodb_table.locks: Creation complete after 25s [id=campusstack-state-locks]
+
+Error: reading S3 Bucket (campusstack-releases-[account]-ap-south-1) accelerate configuration: operation error S3: GetBucketAccelerateConfiguration, https response error StatusCode: 403, RequestID: [redacted], HostID: [redacted], api error AccessDenied: User: arn:aws:sts::[account]:assumed-role/CampusStackOperator/campusstack-bootstrap-apply is not authorized to perform: s3:GetAccelerateConfiguration on resource: "arn:aws:s3:::campusstack-releases-[account]-ap-south-1" because no identity-based policy allows the s3:GetAccelerateConfiguration action
+
+  with aws_s3_bucket.releases,
+  on delivery.tf line 30, in resource "aws_s3_bucket" "releases":
+  30: resource "aws_s3_bucket" "releases" {
+
+
+Error: reading S3 Bucket (campusstack-state-[account]-ap-south-1) accelerate configuration: operation error S3: GetBucketAccelerateConfiguration, https response error StatusCode: 403, RequestID: [redacted], HostID: [redacted], api error AccessDenied: User: arn:aws:sts::[account]:assumed-role/CampusStackOperator/campusstack-bootstrap-apply is not authorized to perform: s3:GetAccelerateConfiguration on resource: "arn:aws:s3:::campusstack-state-[account]-ap-south-1" because no identity-based policy allows the s3:GetAccelerateConfiguration action
+
+  with aws_s3_bucket.state,
+  on main.tf line 24, in resource "aws_s3_bucket" "state":
+  24: resource "aws_s3_bucket" "state" {

@@ -60,14 +60,21 @@ def local_database(environment, version):
                       db_port=port, db_name="campusstack")
         def connect():
             return mysql_connection(config, dict(username="root", password=password), folder / "server.pem")
-        server = subprocess.Popen([*base, "--bind-address=127.0.0.1", f"--port={port}",
+        log_file = folder / "server.log"
+        unix_options = []
+        if os.name != "nt":
+            unix_options = [f"--socket={folder / 'mysql.sock'}", f"--pid-file={folder / 'mysql.pid'}",
+                            "--secure-file-priv=NULL"]
+        server = subprocess.Popen([*base, *unix_options, "--bind-address=127.0.0.1", f"--port={port}",
                                    "--mysqlx=OFF", "--require-secure-transport=ON",
                                    f"--ssl-cert={folder / 'server.pem'}", f"--ssl-key={folder / 'key.pem'}",
-                                   f"--init-file={init}", f"--log-error={folder / 'server.log'}"])
+                                   f"--init-file={init}", f"--log-error={log_file}"])
         try:
             for _ in range(120):
                 if server.poll() is not None:
-                    raise RuntimeError("Disposable mysqld exited during startup")
+                    details = log_file.read_text(encoding="utf-8", errors="replace") if log_file.exists() else ""
+                    tail = "\n".join(details.replace(password, "[redacted]").splitlines()[-20:])
+                    raise RuntimeError(f"Disposable mysqld exited with code {server.returncode}\n{tail}")
                 try:
                     with connect():
                         break

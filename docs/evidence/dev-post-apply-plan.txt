@@ -1,0 +1,63 @@
+Acquiring state lock. This may take a few moments...
+data.aws_availability_zones.available: Reading...
+data.aws_caller_identity.operator: Reading...
+aws_cloudwatch_log_group.app: Refreshing state... [id=/campusstack/dev/app]
+module.network.aws_vpc.this: Refreshing state... [id=[resource-id]]
+module.database.aws_db_parameter_group.tls: Refreshing state... [id=campusstack-dev-mysql84]
+aws_sns_topic.alarms: Refreshing state... [id=arn:aws:sns:ap-south-1:[account]:campusstack-dev-alarms]
+module.network.aws_eip.nat: Refreshing state... [id=[resource-id]]
+data.aws_caller_identity.operator: Read complete after 1s [id=[account]]
+data.aws_availability_zones.available: Read complete after 5s [id=ap-south-1]
+module.network.aws_internet_gateway.this: Refreshing state... [id=[resource-id]]
+module.network.aws_route_table.tier["db"]: Refreshing state... [id=[resource-id]]
+module.network.aws_route_table.tier["public"]: Refreshing state... [id=[resource-id]]
+module.network.aws_subnet.tier["db-1"]: Refreshing state... [id=[resource-id]]
+module.network.aws_subnet.tier["app-1"]: Refreshing state... [id=[resource-id]]
+module.network.aws_subnet.tier["app-0"]: Refreshing state... [id=[resource-id]]
+module.network.aws_subnet.tier["public-0"]: Refreshing state... [id=[resource-id]]
+module.network.aws_subnet.tier["public-1"]: Refreshing state... [id=[resource-id]]
+module.network.aws_subnet.tier["db-0"]: Refreshing state... [id=[resource-id]]
+module.network.aws_route_table.tier["app"]: Refreshing state... [id=[resource-id]]
+aws_security_group.tier["alb"]: Refreshing state... [id=[resource-id]]
+aws_security_group.tier["db"]: Refreshing state... [id=[resource-id]]
+aws_security_group.tier["app"]: Refreshing state... [id=[resource-id]]
+module.network.aws_nat_gateway.app: Refreshing state... [id=[resource-id]]
+module.network.aws_route_table_association.tier["db-0"]: Refreshing state... [id=[resource-id]]
+module.network.aws_route_table_association.tier["public-1"]: Refreshing state... [id=[resource-id]]
+module.network.aws_route.public: Refreshing state... [id=r-[resource-id]]
+module.network.aws_route_table_association.tier["app-0"]: Refreshing state... [id=[resource-id]]
+module.network.aws_route_table_association.tier["public-0"]: Refreshing state... [id=[resource-id]]
+module.network.aws_route_table_association.tier["app-1"]: Refreshing state... [id=[resource-id]]
+module.network.aws_route_table_association.tier["db-1"]: Refreshing state... [id=[resource-id]]
+aws_vpc_security_group_ingress_rule.app: Refreshing state... [id=[resource-id]]
+aws_vpc_security_group_egress_rule.app_https: Refreshing state... [id=[resource-id]]
+aws_vpc_security_group_egress_rule.app_mysql: Refreshing state... [id=[resource-id]]
+aws_vpc_security_group_ingress_rule.alb: Refreshing state... [id=[resource-id]]
+aws_vpc_security_group_ingress_rule.db: Refreshing state... [id=[resource-id]]
+aws_vpc_security_group_egress_rule.alb: Refreshing state... [id=[resource-id]]
+aws_vpc_security_group_egress_rule.rehearsal_tunnel[0]: Refreshing state... [id=[resource-id]]
+module.network.aws_route.app: Refreshing state... [id=r-[resource-id][account]]
+module.database.aws_db_subnet_group.this: Refreshing state... [id=campusstack-dev]
+module.compute.data.aws_ssm_parameter.al2023: Reading...
+module.compute.data.aws_partition.current: Reading...
+module.compute.aws_iam_role.instance: Refreshing state... [id=campusstack-dev-instance]
+module.compute.data.aws_partition.current: Read complete after 0s [id=aws]
+module.compute.aws_lb.app: Refreshing state... [id=arn:aws:elasticloadbalancing:ap-south-1:[account]:loadbalancer/app/campusstack-dev/2cb33398f318ef7b]
+module.compute.aws_lb_target_group.app: Refreshing state... [id=arn:aws:elasticloadbalancing:ap-south-1:[account]:targetgroup/campusstack-dev/[target-id]]
+module.database.aws_db_instance.students: Refreshing state... [id=db-UCO77B2F3PQHZ72RW7VGAOGNFU]
+module.compute.data.aws_ssm_parameter.al2023: Read complete after 4s [id=/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64]
+aws_cloudwatch_dashboard.app: Refreshing state... [id=campusstack-dev]
+aws_cloudwatch_metric_alarm.errors: Refreshing state... [id=campusstack-dev-http-5xx]
+module.compute.aws_lb_listener.app: Refreshing state... [id=arn:aws:elasticloadbalancing:ap-south-1:[account]:listener/app/campusstack-dev/2cb33398f318ef7b/d69c3e26a48fe392]
+aws_cloudwatch_metric_alarm.targets: Refreshing state... [id=campusstack-dev-no-healthy-targets]
+module.compute.aws_iam_role_policy.runtime: Refreshing state... [id=campusstack-dev-instance:terraform-bf723cce29d9b8a1dd9631e83b]
+module.compute.aws_iam_role_policy_attachment.rehearsal_session_manager[0]: Refreshing state... [id=campusstack-dev-instance/arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore]
+module.compute.aws_iam_instance_profile.app: Refreshing state... [id=campusstack-dev]
+module.compute.aws_launch_template.app: Refreshing state... [id=[resource-id]]
+module.compute.aws_autoscaling_group.app: Refreshing state... [id=campusstack-dev]
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
+Releasing state lock. This may take a few moments...

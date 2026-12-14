@@ -1,0 +1,38 @@
+aws_s3_bucket_server_side_encryption_configuration.state: Creating...
+aws_s3_bucket_public_access_block.releases: Creating...
+aws_s3_bucket_versioning.releases: Creating...
+aws_s3_bucket_server_side_encryption_configuration.releases: Creating...
+aws_s3_bucket_public_access_block.state: Creating...
+aws_iam_role_policy.delivery["prod"]: Creating...
+aws_iam_role_policy.delivery["test"]: Creating...
+aws_iam_role_policy.delivery["dev"]: Creating...
+aws_s3_bucket_versioning.state: Creating...
+aws_s3_bucket_public_access_block.releases: Creation complete after 5s [id=campusstack-releases-[account]-ap-south-1]
+aws_s3_bucket_policy.releases: Creating...
+aws_s3_bucket_server_side_encryption_configuration.releases: Creation complete after 6s [id=campusstack-releases-[account]-ap-south-1]
+aws_s3_bucket_public_access_block.state: Creation complete after 7s [id=campusstack-state-[account]-ap-south-1]
+aws_s3_bucket_policy.tls: Creating...
+aws_s3_bucket_server_side_encryption_configuration.state: Creation complete after 7s [id=campusstack-state-[account]-ap-south-1]
+aws_s3_bucket_versioning.releases: Creation complete after 9s [id=campusstack-releases-[account]-ap-south-1]
+aws_s3_bucket_versioning.state: Creation complete after 9s [id=campusstack-state-[account]-ap-south-1]
+aws_iam_role_policy.delivery["dev"]: Creation complete after 10s [id=campusstack-dev-delivery:terraform-2e9fd9dcb84c351e83a8f656e0]
+aws_s3_bucket_policy.releases: Creation complete after 5s [id=campusstack-releases-[account]-ap-south-1]
+aws_iam_role_policy.delivery["prod"]: Still creating... [00m10s elapsed]
+aws_iam_role_policy.delivery["test"]: Still creating... [00m10s elapsed]
+aws_iam_role_policy.delivery["test"]: Creation complete after 11s [id=campusstack-test-delivery:terraform-b65cff52bc7cbf31176e72da83]
+aws_s3_bucket_policy.tls: Creation complete after 4s [id=campusstack-state-[account]-ap-south-1]
+aws_iam_role_policy.delivery["prod"]: Creation complete after 12s [id=campusstack-prod-delivery:terraform-771d76c351f4d0e5dfe1d11e2f]
+
+Apply complete! Resources: 11 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+artifact_bucket = "campusstack-releases-[account]-ap-south-1"
+backend_bucket = "campusstack-state-[account]-ap-south-1"
+backend_region = "ap-south-1"
+delivery_role_arns = {
+  "dev" = "arn:aws:iam::[account]:role/campusstack-dev-delivery"
+  "prod" = "arn:aws:iam::[account]:role/campusstack-prod-delivery"
+  "test" = "arn:aws:iam::[account]:role/campusstack-test-delivery"
+}
+lock_table = "campusstack-state-locks"

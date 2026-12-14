@@ -2,7 +2,7 @@
 
 University DevOps examination project for UC02. The first runnable component is the Terraform bootstrap for shared state. [Project context](PROJECT_CONTEXT.md) maps each implementation phase to the marks and evidence required.
 
-Use the [live exam walkthrough](EXAM_DEMO.md) for the two-terminal lock demonstration, the dashboard apply and the private Dev website.
+The AWS rehearsal and teardown are complete. Use the [exam walkthrough](EXAM_DEMO.md), [rehearsal evidence](docs/evidence/README.md) and [Mumbai cost estimate](docs/aws-cost-estimate.md) to review the deployment. The local preview below runs independently of AWS.
 
 Viva preparation guides are available for [Member 1 · Infrastructure](docs/viva/member-1-infrastructure.md), [Member 2 · Application](docs/viva/member-2-application.md) and [Member 3 · Delivery and observability](docs/viva/member-3-delivery-observability.md).
 

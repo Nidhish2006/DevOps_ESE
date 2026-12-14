@@ -1,6 +1,6 @@
 # CampusStack | UC02 examination plan
 
-**Phase 4 implemented locally · Examination 14 December.** Workload Terraform, the student website, CI/CD configuration and monitoring have passed local checks. GitHub environment setup, cloud rehearsal and live evidence remain pending. Stop after each phase for team lead confirmation. Obtain separate explicit approval for apply, destroy and any chargeable operation, including workflow runs that perform them.
+**AWS rehearsal and teardown complete · 14 December 2026.** CampusStack Dev was deployed, tested in a browser and deleted along with the shared bootstrap. See the [submission evidence](docs/evidence/README.md) and [Mumbai cost estimate](docs/aws-cost-estimate.md). The sections below record the implementation and rehearsal in order.
 
 ## Source and scope
 
