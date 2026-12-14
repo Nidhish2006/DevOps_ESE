@@ -44,3 +44,5 @@ The two-terminal rehearsal used Terraform apply in one terminal and Terraform pl
 Show the [Dev website screenshot](docs/evidence/dev-website.png) with its Git commit and connected database. During the AWS rehearsal, a synthetic record survived a browser reload and was deleted after capture. The health endpoint checks the app process and the readiness endpoint checks MySQL.
 
 Show the [GitHub Actions runs](https://github.com/Nidhish2006/DevOps_ESE/actions) and the [monitoring configuration](infra/monitoring.tf). The manual live release used the versioned S3 artifact. The repository's release workflow describes OIDC deployment and rollback. Use the [AWS cost estimate](docs/aws-cost-estimate.md) to explain the time and usage assumptions.
+
+<-----------END SEM----------->
